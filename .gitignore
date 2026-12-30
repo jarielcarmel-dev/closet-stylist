@@ -1,0 +1,3 @@
+# קובצי גיבוי של הארון לא נכנסים ל-git
+closet-backup-*.json
+node_modules/

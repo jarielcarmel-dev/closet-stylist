@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { recommend, alternatives } from '../docs/js/engine/recommend.js';
+import { parseBrief } from '../docs/js/engine/brief.js';
+
+const items = JSON.parse(readFileSync(new URL('../docs/seed.json', import.meta.url)));
+const byId = (id) => items.find((i) => i.id === id);
+const run = (request, extra = {}) => recommend({ items, request, ...extra });
+
+test('הבריף מהדוגמה מפוענח נכון', () => {
+  const b = parseBrief({ text: 'מסיבת יום הולדת, יושבים במרפסת, קריר בחוץ' });
+  assert.equal(b.formality, 3);
+  assert.equal(b.temperature, 17);
+  assert.ok(b.outdoor && b.sitting && b.felt < 17);
+});
+
+test('מילים דומות לא נתפסות בטעות', () => {
+  assert.equal(parseBrief({ text: 'ביקור בבוקר אצל חמישה' }).temperatureSource, 'ברירת מחדל');
+  assert.equal(parseBrief({ text: 'לא קר היום' }).temperatureSource, 'ברירת מחדל');
+});
+
+for (const text of ['מסיבה במרפסת, קריר', 'יום חם בפארק', 'פגישה עם לקוח, קר וגשום', 'חתונה בערב', '']) {
+  test(`3-5 לוקים תקינים: "${text}"`, () => {
+    const { looks } = run({ text });
+    assert.ok(looks.length >= 3 && looks.length <= 5);
+    assert.equal(new Set(looks.map((l) => l.id)).size, looks.length);
+    for (const look of looks) {
+      for (const id of look.items) assert.equal(byId(id)?.status, 'available');
+      for (const slot of ['top', 'bottom', 'shoes']) assert.ok(look.slots[slot]);
+      for (const key of ['colors', 'fit', 'weather']) assert.ok(look.explanation[key]);
+    }
+  });
+}
+
+test('בקור יש שכבה עליונה, בחום אין', () => {
+  assert.ok(run({ text: '', temperature: 8 }).looks.every((l) => l.slots.outerwear));
+  assert.ok(run({ text: '', temperature: 31 }).looks.every((l) => !l.slots.outerwear && !l.slots.scarf));
+});
+
+test('בלי לוק בצבע אחד', () => {
+  for (const text of ['מסיבה', 'עבודה', 'דייט בערב', '']) {
+    for (const look of run({ text }).looks) {
+      const colors = ['top', 'bottom', 'shoes'].map((s) => byId(look.slots[s]).primaryColor);
+      assert.ok(new Set(colors).size > 1, `${text}: ${colors}`);
+    }
+  }
+});
+
+test('אין צעיף בקריר עדין', () => {
+  assert.ok(run({ text: 'מסיבה במרפסת, קריר' }).looks.every((l) => !l.slots.scarf));
+});
+
+test('צבע שביקשו להשמיט לא מופיע', () => {
+  const { looks } = run({ text: 'מסיבה, בלי שחור' });
+  assert.ok(looks.every((l) => l.items.every((id) => byId(id).primaryColor !== 'black')));
+});
+
+test('לוק שנדחה לא חוזר', () => {
+  const first = run({ text: 'דייט' }).looks[0];
+  const core = first.items.filter((id) => byId(id).category !== 'accessory');
+  assert.ok(run({ text: 'דייט' }, { rejected: [core] }).looks.every((l) => l.id !== first.id));
+});
+
+test('ארון בלי נעליים מחזיר אזהרה', () => {
+  const result = recommend({ items: items.filter((i) => i.category !== 'shoes'), request: {} });
+  assert.equal(result.looks.length, 0);
+  assert.match(result.warnings[0], /נעליים/);
+});
+
+test('חלופות מאותה משבצת בלבד', () => {
+  const look = run({ text: 'עבודה' }).looks[0];
+  const list = alternatives({ items, request: { text: 'עבודה' }, itemIds: look.items, slot: 'shoes' });
+  assert.ok(list.length && list.every((id) => byId(id).category === 'shoes' && id !== look.slots.shoes));
+});

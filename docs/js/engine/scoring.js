@@ -1,0 +1,144 @@
+// ניקוד לוק: מזג אוויר, רשמיות, צבעים, גזרות, העדפות ורוטציה. מחזיר גם הסברים בעברית
+import { COLORS } from '../constants.js';
+
+const WARMTH = {
+  top_short: { light: 1, medium: 1.5, heavy: 2, windproof: 1.5 },
+  top_long: { light: 2, medium: 3, heavy: 4.5, windproof: 3 },
+  outerwear: { light: 1.5, medium: 3, heavy: 5, windproof: 3.5 },
+  scarf: { light: 0.5, medium: 1, heavy: 1.5, windproof: 1 },
+};
+const targetWarmth = (felt) =>
+  felt >= 27 ? 1 : felt >= 23 ? 1.5 : felt >= 20 ? 2.5 : felt >= 17 ? 4.2 : felt >= 14 ? 5.5 : felt >= 10 ? 7 : 9;
+const warmthOf = (item) => WARMTH[item.category]?.[item.fabricWeight] ?? 0;
+const hues = (item) => [item.primaryColor].filter((c) => !COLORS[c].neutral).map((c) => COLORS[c].hue);
+const names = (keys) => [...new Set(keys)].map((k) => COLORS[k].he);
+const WIDE = ['relaxed', 'oversized'];
+const CLOSE = ['slim', 'tailored'];
+const CLASH = new Set(['pink|red', 'orange|red', 'green|red', 'orange|pink', 'purple|yellow', 'purple|orange', 'green|pink']);
+
+// שילובים בין שני צבעים בולטים שעובדים טוב
+const HARMONY = new Set(['blue|orange', 'blue|yellow', 'blue|pink', 'blue|red', 'blue|green', 'blue|purple', 'green|yellow', 'green|orange']);
+
+// ההעדפה: לגוון, בלי "הכל באותו צבע", ובלי שילוב שנראה מגוחך
+function colorScore({ top, bottom, outerwear, shoes, scarf, accessory }) {
+  const main = [outerwear, top, bottom, shoes, scarf].filter(Boolean);
+  const distinct = new Set(main.map((i) => i.primaryColor));
+  const chroma = [...new Set(main.flatMap(hues))];
+  const accent = main.find((i) => !COLORS[i.primaryColor].neutral);
+  let score;
+  let text;
+  if (distinct.size === 1) {
+    score = -16;
+    text = `הכל ב${COLORS[top.primaryColor].he}`;
+  } else if (chroma.length === 0) {
+    score = distinct.size >= 3 ? 6 : 3;
+    text = `בסיס ניטרלי מגוון (${names(main.map((i) => i.primaryColor)).join(', ')})`;
+  } else if (chroma.length === 1) {
+    score = 10;
+    text = `${COLORS[accent.primaryColor].he} כצבע מוביל על בסיס ניטרלי`;
+  } else if (chroma.length === 2) {
+    const pair = [...chroma].sort().join('|');
+    const clash = CLASH.has(pair) || CLASH.has(pair.split('|').reverse().join('|'));
+    score = HARMONY.has(pair) && !clash ? 8 : clash ? -12 : -2;
+    text = clash ? 'שני צבעים חזקים שמתנגשים' : HARMONY.has(pair) ? 'שני צבעים שמשלימים זה את זה' : 'שני צבעים בולטים, שילוב נועז';
+  } else {
+    score = -10;
+    text = 'יותר מדי צבעים בולטים יחד';
+  }
+  const contrast = Math.abs(COLORS[top.primaryColor].light - COLORS[bottom.primaryColor].light);
+  if (contrast >= 3) { score += 4; text += ', עם ניגוד ברור בין החולצה למכנסיים'; }
+  else if (top.primaryColor === bottom.primaryColor) { score -= 8; text += ', חולצה ומכנסיים באותו צבע'; }
+  if (accessory) {
+    const [a, b] = [accessory.primaryColor, shoes.primaryColor];
+    if (a === b) { score += 3; text += '. החגורה תואמת לנעליים'; }
+    else if ((a === 'brown' && b === 'black') || (a === 'black' && b === 'brown')) score -= 4;
+  }
+  return { score, text: `${text}.` };
+}
+
+function fitScore({ top, bottom, outerwear }, profile) {
+  const likesWide = profile.preferredFits?.some((f) => WIDE.includes(f));
+  const wideTop = WIDE.includes(top.fitOnBody);
+  const wideBottom = WIDE.includes(bottom.fitOnBody);
+  let score;
+  let text;
+  if (wideTop && wideBottom) {
+    score = likesWide ? 5 : -4;
+    text = likesWide ? 'מראה משוחרר מלמעלה ומלמטה, כמו שאתה אוהב' : 'מראה רחב מלמעלה ומלמטה';
+  } else if (wideTop) {
+    score = 6; text = 'חלק עליון משוחרר מאוזן עם מכנסיים בגזרה מסודרת';
+  } else if (wideBottom) {
+    score = 5; text = 'מכנסיים משוחררים מאוזנים עם חולצה מסודרת';
+  } else if (CLOSE.includes(top.fitOnBody) && CLOSE.includes(bottom.fitOnBody)) {
+    score = likesWide ? -2 : 4; text = 'קו צמוד ומחויט';
+  } else {
+    score = 3; text = 'פרופורציות קלאסיות ומאוזנות';
+  }
+  if (outerwear) {
+    if (outerwear.fitOnBody === 'cropped') { score += 2; text += '. שכבה קצרה שמאריכה את הרגליים'; }
+    if (outerwear.fitOnBody === 'tailored') { score += 1; text += '. שכבה מחויטת שנותנת מבנה לכתפיים'; }
+    if (CLOSE.includes(outerwear.fitOnBody) && top.fitOnBody === 'oversized') { score -= 8; text += '. חולצת אוברסייז מתחת לשכבה צרה עלולה להצטבר'; }
+  }
+  for (const item of [top, bottom, outerwear].filter(Boolean)) {
+    if (profile.preferredFits?.includes(item.fitOnBody)) score += 2.5;
+    if (profile.avoidedFits?.includes(item.fitOnBody)) score -= 5;
+  }
+  return { score, text: `${text}.` };
+}
+
+function weatherScore(look, brief) {
+  const { top, bottom, outerwear, shoes, scarf } = look;
+  const warmth = [top, outerwear, scarf].filter(Boolean).reduce((sum, i) => sum + warmthOf(i), 0);
+  const gap = warmth - targetWarmth(brief.felt);
+  // משקל מתון: את ההתאמה הסופית למזג האוויר המשתמש עושה בעצמו
+  let score = -2 * Math.abs(gap);
+  if (brief.felt < 18 && bottom.fabricWeight === 'light') score -= 8;
+  if (brief.felt >= 25 && bottom.fabricWeight === 'heavy') score -= 6;
+  if (brief.felt >= 25 && shoes.fabricWeight === 'heavy') score -= 5;
+  if (brief.felt < 16 && top.category === 'top_short') score -= 5;
+  if (brief.windy && outerwear?.fabricWeight === 'windproof') score += 6;
+  if (brief.rain && outerwear?.fabricWeight === 'windproof') score += 5;
+
+  const layers = [outerwear?.name, scarf?.name].filter(Boolean);
+  const where = `${Math.round(brief.temperature)}°${brief.outdoor ? ' בחוץ' : ''}${brief.sitting ? ', בישיבה' : ''}`;
+  let text = layers.length
+    ? `ל-${where}: ${layers.join(' ו-')} מוסיפים חום שאפשר להוריד.`
+    : `ל-${where}: שכבה אחת מספיקה.`;
+  if (gap <= -1.5) text += ' ייתכן שיהיה קריר, כדאי שכבה נוספת.';
+  if (gap >= 2) text += ' ייתכן שיהיה חמים.';
+  return { score, text };
+}
+
+function formalityScore(look, brief) {
+  const core = [look.top, look.bottom, look.shoes, look.outerwear].filter(Boolean);
+  let score = -core.reduce((sum, i) => sum + Math.abs(i.formality - brief.formality), 0) * (12 / core.length);
+  const levels = core.map((i) => i.formality);
+  if (Math.max(...levels) - Math.min(...levels) >= 3) score -= 6;
+  const avg = levels.reduce((a, b) => a + b, 0) / levels.length;
+  const diff = avg - brief.formality;
+  const verdict = Math.abs(diff) <= 0.6 ? 'בדיוק ברמה' : diff > 0 ? 'מעט מוקפד יותר מהנדרש' : 'מעט נינוח יותר מהנדרש';
+  return { score, text: `${brief.occasion}: ${verdict}.` };
+}
+
+function rotationScore(items, now) {
+  return items.reduce((score, i) => {
+    if (i.category === 'shoes' || i.category === 'accessory') return score;
+    const days = i.lastWornAt ? (now - Date.parse(i.lastWornAt)) / 86400000 : Infinity;
+    if (days < 2) return score - 6;
+    if (days < 5) return score - 2;
+    return score + (i.wearCount === 0 ? 1.5 : 0);
+  }, 0);
+}
+
+export const itemsOf = (look) => ['outerwear', 'top', 'bottom', 'shoes', 'scarf', 'accessory'].map((s) => look[s]).filter(Boolean);
+
+export function scoreLook(look, brief, profile = {}, now = Date.now()) {
+  const colors = colorScore(look);
+  const fit = fitScore(look, profile);
+  const weather = weatherScore(look, brief);
+  const formality = formalityScore(look, brief);
+  return {
+    score: colors.score + fit.score + weather.score + formality.score + rotationScore(itemsOf(look), now),
+    explanation: { brief: formality.text, colors: colors.text, fit: fit.text, weather: weather.text },
+  };
+}

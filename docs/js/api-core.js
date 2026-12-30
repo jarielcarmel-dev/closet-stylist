@@ -1,0 +1,134 @@
+// "שרת" מקומי: אותם נתיבים, רצים בתוך הדפדפן. storage מוחלף בבדיקות
+import { cleanItem, cleanProfile } from './validate.js';
+import { recommend, explain, alternatives, comboKey } from './engine/recommend.js';
+import { readMessage } from './engine/chat.js';
+import { REJECT_REASONS } from './constants.js';
+
+// ברירת המחדל לפי ההעדפה שנמסרה: גזרות משוחררות, פחות צמוד
+export const DEFAULT_PROFILE = {
+  heightCm: null, build: null, preferredFits: ['relaxed', 'oversized'], avoidedFits: ['slim'], notes: '', referenceImageUrl: null,
+};
+const newId = () => `item-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+const ids = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 20) : []);
+const count = (v) => (Number.isInteger(v) && v > 0 ? v : 0);
+const date = (v) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null);
+
+export function createApi({ storage, loadSeed }) {
+  let queue = Promise.resolve();
+
+  async function items() {
+    let list = await storage.get('closet');
+    if (!list) await storage.set('closet', (list = await loadSeed()));
+    return list;
+  }
+  const profile = async () => (await storage.get('profile')) ?? { ...DEFAULT_PROFILE };
+  const feedback = async () => (await storage.get('feedback')) ?? [];
+  const saveItems = (list) => storage.set('closet', list);
+  const find = (list, id) => {
+    const index = list.findIndex((i) => i.id === id);
+    if (index < 0) throw new Error('הפריט לא נמצא');
+    return index;
+  };
+  const context = async () => ({ items: await items(), profile: await profile() });
+
+  async function handle(method, path, body = {}) {
+    const [resource, id] = path.split('/');
+    switch (`${method} ${resource}`) {
+      case 'GET items': return items();
+      case 'POST items': {
+        const list = await items();
+        const item = { id: newId(), ...cleanItem(body), wearCount: 0, lastWornAt: null };
+        await saveItems([...list, item]);
+        return item;
+      }
+      case 'PUT items': {
+        const list = await items();
+        const i = find(list, id);
+        list[i] = { ...list[i], ...cleanItem({ ...list[i], ...body }) };
+        await saveItems(list);
+        return list[i];
+      }
+      case 'DELETE items': {
+        const list = await items();
+        list.splice(find(list, id), 1);
+        await saveItems(list);
+        return { ok: true };
+      }
+      case 'DELETE demo': {
+        const list = await items();
+        const keep = list.filter((i) => !i.id.startsWith('demo-'));
+        await saveItems(keep);
+        return { removed: list.length - keep.length };
+      }
+      case 'GET profile': return profile();
+      case 'PUT profile': {
+        const clean = cleanProfile(body);
+        await storage.set('profile', clean);
+        return clean;
+      }
+      case 'POST recommend': {
+        const rejected = [...(await feedback()).map((f) => f.itemIds), ...(body.shown ?? []).map(ids)];
+        return recommend({ ...(await context()), request: body.request, rejected });
+      }
+      case 'POST chat': {
+        const request = body.request ?? {};
+        const read = readMessage({ message: body.message, items: await items(), look: body.look, only: request.only, notIds: request.notIds });
+        return { ...read, request: { ...request, only: read.only, notIds: read.notIds } };
+      }
+      case 'POST explain': {
+        const look = explain({ ...(await context()), request: body.request, itemIds: ids(body.itemIds) });
+        if (!look) throw new Error('לוק חייב לכלול חולצה, מכנסיים ונעליים');
+        return look;
+      }
+      case 'POST alternatives':
+        return alternatives({ ...(await context()), request: body.request, itemIds: ids(body.itemIds), slot: body.slot });
+      case 'POST wear': {
+        const wanted = new Set(ids(body.itemIds));
+        const at = new Date().toISOString();
+        const list = await items();
+        const worn = list.filter((i) => wanted.has(i.id));
+        for (const i of worn) { i.wearCount += 1; i.lastWornAt = at; }
+        await saveItems(list);
+        return worn;
+      }
+      case 'POST feedback': {
+        if (!Object.hasOwn(REJECT_REASONS, body.reason)) throw new Error('סיבה לא מוכרת');
+        const list = await items();
+        // אקססורי לא נחשב לזהות הלוק. "חם/קר/רשמי" תלויים בבריף ולא חוסמים לתמיד
+        const core = ids(body.itemIds).filter((x) => list.find((i) => i.id === x)?.category !== 'accessory');
+        if (['colors', 'fit', 'other'].includes(body.reason)) {
+          await storage.set('feedback', [...(await feedback()), { key: comboKey(core), itemIds: core, reason: body.reason, at: new Date().toISOString() }]);
+        }
+        return { ok: true };
+      }
+      case 'GET backup': return { version: 1, items: await items(), profile: await profile(), feedback: await feedback() };
+      case 'POST backup': {
+        if (!Array.isArray(body.items)) throw new Error('זה לא קובץ גיבוי של הארון');
+        // הכל נבדק לפני שמשהו נשמר
+        const incoming = body.items.map((raw) => ({
+          ...cleanItem(raw),
+          id: /^[\w-]{1,60}$/.test(raw.id ?? '') ? raw.id : newId(),
+          wearCount: count(raw.wearCount),
+          lastWornAt: date(raw.lastWornAt),
+        }));
+        const newProfile = body.profile ? cleanProfile(body.profile) : null;
+        const byId = new Map((await items()).map((i) => [i.id, i]));
+        for (const item of incoming) byId.set(item.id, item);
+        await saveItems([...byId.values()]);
+        if (newProfile) await storage.set('profile', newProfile);
+        if (Array.isArray(body.feedback)) {
+          await storage.set('feedback', body.feedback.map((f) => ({ ...f, itemIds: ids(f.itemIds) })));
+        }
+        return { count: incoming.length };
+      }
+      default: throw new Error('פעולה לא מוכרת');
+    }
+  }
+
+  // פעולה אחת בכל רגע, כדי ששמירות לא ידרסו זו את זו
+  return (method, path, body) => {
+    const job = queue.then(() => handle(method, path, body));
+    queue = job.catch(() => {});
+    return job;
+  };
+}

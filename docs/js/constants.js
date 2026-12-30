@@ -1,0 +1,55 @@
+// הגדרות משותפות לשרת ולדפדפן
+export const CATEGORIES = {
+  top_short: 'חולצה קצרה',
+  top_long: 'חולצה ארוכה / סריג',
+  bottom: 'מכנסיים',
+  outerwear: 'שכבה עליונה',
+  scarf: 'צעיף',
+  shoes: 'נעליים',
+  accessory: 'אקססורי',
+};
+export const WEIGHTS = { light: 'קל', medium: 'בינוני', heavy: 'כבד', windproof: 'חוסם רוח' };
+export const FITS = {
+  slim: 'צמודה (Slim)', regular: 'רגילה', relaxed: 'משוחררת', oversized: 'אוברסייז',
+  cropped: 'קצרה (Cropped)', tailored: 'מחויטת',
+};
+export const STATUSES = { available: 'זמין', laundry: 'בכביסה', archived: 'בארכיון' };
+export const FORMALITY = { 1: 'ביתי / ספורט', 2: 'יומיומי', 3: 'מוקפד-נינוח', 4: 'אלגנטי', 5: 'רשמי' };
+export const BUILDS = { slim: 'רזה', average: 'ממוצע', athletic: 'אתלטי', broad: 'רחב', heavy: 'מלא' };
+export const COLORS = {
+  white: { he: 'לבן', hex: '#f7f6f2', neutral: true, light: 9 },
+  cream: { he: 'שמנת', hex: '#ece4d1', neutral: true, light: 8 },
+  beige: { he: 'בז׳', hex: '#cdb795', neutral: true, light: 7 },
+  camel: { he: 'קאמל', hex: '#b08455', neutral: true, light: 5 },
+  brown: { he: 'חום', hex: '#6b4a33', neutral: true, light: 3 },
+  gray: { he: 'אפור', hex: '#9a9a9a', neutral: true, light: 6 },
+  charcoal: { he: 'אפור כהה', hex: '#45474b', neutral: true, light: 2 },
+  black: { he: 'שחור', hex: '#1d1d1f', neutral: true, light: 0 },
+  navy: { he: 'כחול כהה', hex: '#243352', neutral: true, light: 2 },
+  denim: { he: 'ג׳ינס', hex: '#4f6d93', neutral: true, light: 4 },
+  olive: { he: 'ירוק זית', hex: '#6c6b42', neutral: true, light: 3 },
+  lightblue: { he: 'תכלת', hex: '#a9c4e0', neutral: false, light: 7, hue: 'blue' },
+  blue: { he: 'כחול', hex: '#2f62b5', neutral: false, light: 4, hue: 'blue' },
+  green: { he: 'ירוק', hex: '#2f6b4f', neutral: false, light: 3, hue: 'green' },
+  burgundy: { he: 'בורדו', hex: '#6e2233', neutral: false, light: 2, hue: 'red' },
+  red: { he: 'אדום', hex: '#b8322f', neutral: false, light: 4, hue: 'red' },
+  rust: { he: 'חמרה', hex: '#a9542f', neutral: false, light: 4, hue: 'orange' },
+  orange: { he: 'כתום', hex: '#e0782a', neutral: false, light: 5, hue: 'orange' },
+  mustard: { he: 'חרדל', hex: '#c6992f', neutral: false, light: 6, hue: 'yellow' },
+  pink: { he: 'ורוד', hex: '#dca5ab', neutral: false, light: 7, hue: 'pink' },
+  purple: { he: 'סגול', hex: '#66508a', neutral: false, light: 3, hue: 'purple' },
+};
+export const SLOTS = {
+  outerwear: 'שכבה עליונה', top: 'חולצה', bottom: 'מכנסיים', shoes: 'נעליים', scarf: 'צעיף', accessory: 'אקססורי',
+};
+export const slotOf = (category) => (category.startsWith('top_') ? 'top' : category);
+export const REJECT_REASONS = {
+  too_hot: 'יהיה לי חם',
+  too_cold: 'יהיה לי קר',
+  too_formal: 'רשמי מדי',
+  too_casual: 'לא מספיק מוקפד',
+  colors: 'הצבעים לא מתחברים',
+  fit: 'הגזרות לא מחמיאות',
+  item: 'לא בא לי על אחד הפריטים',
+  other: 'סתם לא בשבילי',
+};

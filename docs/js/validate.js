@@ -1,0 +1,48 @@
+import { CATEGORIES, WEIGHTS, FITS, STATUSES, COLORS, BUILDS } from './constants.js';
+
+export class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+const fail = (msg) => { throw new HttpError(400, msg); };
+const oneOf = (value, map, label) => (Object.hasOwn(map, value) ? value : fail(`ערך לא תקין בשדה ${label}`));
+// תמונות נשמרות בתוך הנתונים עצמם, בלי קישורים חיצוניים
+const imageUrl = (v) => {
+  if (v === null || v === undefined || v === '') return null;
+  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : fail('תמונה לא תקינה');
+};
+
+export function cleanItem(input) {
+  const name = String(input.name ?? '').trim().slice(0, 80);
+  if (!name) fail('חסר שם לפריט');
+  const formality = Number(input.formality);
+  if (!Number.isInteger(formality) || formality < 1 || formality > 5) fail('רמת רשמיות היא 1 עד 5');
+  return {
+    name,
+    category: oneOf(input.category, CATEGORIES, 'קטגוריה'),
+    primaryColor: oneOf(input.primaryColor, COLORS, 'צבע ראשי'),
+    secondaryColor: input.secondaryColor ? oneOf(input.secondaryColor, COLORS, 'צבע משני') : null,
+    fabricWeight: oneOf(input.fabricWeight, WEIGHTS, 'משקל בד'),
+    fitOnBody: oneOf(input.fitOnBody, FITS, 'גזרה'),
+    formality,
+    status: oneOf(input.status ?? 'available', STATUSES, 'סטטוס'),
+    imageUrl: imageUrl(input.imageUrl),
+    onBodyImageUrl: imageUrl(input.onBodyImageUrl),
+    // היכן הפריט נגמר בצילום עליי, כחלק מגובה התמונה
+    hemY: input.hemY === null || input.hemY === undefined || input.hemY === '' ? null
+      : Math.min(0.95, Math.max(0.3, Number(input.hemY) || 0.52)),
+  };
+}
+
+export function cleanProfile(input) {
+  const height = input.heightCm === null || input.heightCm === '' || input.heightCm === undefined ? null : Number(input.heightCm);
+  if (height !== null && !(height >= 100 && height <= 250)) fail('גובה בס״מ, בין 100 ל-250');
+  const fits = (list) => (Array.isArray(list) ? list : []).filter((f) => Object.hasOwn(FITS, f));
+  return {
+    heightCm: height,
+    build: input.build ? oneOf(input.build, BUILDS, 'מבנה גוף') : null,
+    preferredFits: fits(input.preferredFits),
+    avoidedFits: fits(input.avoidedFits),
+    notes: String(input.notes ?? '').slice(0, 500),
+    referenceImageUrl: imageUrl(input.referenceImageUrl),
+  };
+}
