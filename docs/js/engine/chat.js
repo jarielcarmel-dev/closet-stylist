@@ -1,5 +1,5 @@
 // הבנת בקשות כמו "בא לי מכנס כתום" או "חולצה אחרת". זיהוי מילים מקומי, לא מודל AI
-import { COLORS, SLOTS, slotOf } from '../constants.js';
+import { COLORS, SLOTS, slotOf, slotOfItem, isHat } from '../constants.js';
 
 const PREFIX = '[והבלמשכ]{0,2}';
 const re = (stems) => new RegExp(`(?<![א-ת'])${PREFIX}(?:${stems})(?![א-ת'])`, 'g');
@@ -14,6 +14,7 @@ const NOUNS = [
   ['outerwear', "ז'קט|ג'קט|שכבה"], ['outerwear', 'מעיל', 'מעיל'], ['outerwear', 'בלייזר', 'בלייזר'], ['outerwear', 'אוברשירט', 'אוברשירט'],
   ['scarf', 'צעיף'],
   ['accessory', 'חגורה|אקססורי'],
+  ['hat', 'כובע|קסקט|ביני'],
 ];
 const COLOR_WORDS = {
   white: 'לבן|לבנה|לבנים|לבנות', cream: 'שמנת', beige: "בז'|בז", camel: 'קאמל', brown: 'חום|חומה|חומים|חומות',
@@ -41,7 +42,7 @@ function colorsIn(text) {
 
 function mentions(text, categories) {
   // גם קטגוריות אישיות מזוהות לפי שמן
-  const custom = categories.map((c) => [slotOf(c.base), c.name.replace(/[^א-תa-zA-Z0-9 ]/g, ''), null, c.name]).filter(([, words]) => words);
+  const custom = categories.map((c) => [isHat({ category: c.base, customCategory: c.name }) ? 'hat' : slotOf(c.base), c.name.replace(/[^א-תa-zA-Z0-9 ]/g, ''), null, c.name]).filter(([, words]) => words);
   const all = [...NOUNS, ...custom].flatMap(([slot, words, kind, custom]) => [...text.matchAll(re(words))].map((m) => ({ slot, kind, custom, at: m.index, end: m.index + m[0].length })))
     .sort((a, b) => a.at - b.at);
   // "מכנסי ג'ינס" או "חולצת פולו" הם אזכור אחד
@@ -92,7 +93,7 @@ export function readMessage({ message, items, look = {}, only = {}, notIds = [],
       if (!other) problems.push(`איזה ${label}? אפשר לכתוב צבע, למשל "${label} בצבע שחור"`);
       return;
     }
-    const inSlot = items.filter((it) => slotOf(it.category) === m.slot && it.status !== 'archived');
+    const inSlot = items.filter((it) => slotOfItem(it) === m.slot && it.status !== 'archived');
     const matches = inSlot.filter((it) =>
       (!m.kind || new RegExp(m.kind).test(clean(it.name)))
       && (!m.custom || it.customCategory === m.custom)

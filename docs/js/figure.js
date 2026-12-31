@@ -8,7 +8,7 @@ const color = (item, key = 'primaryColor') => (key === 'primaryColor' && item?.s
 const shape = (d, fill) => `<path d="${d}" fill="${fill}" stroke="#00000040" stroke-width="1.2" stroke-linejoin="round"/>`;
 const both = (markup) => `${markup}<g transform="matrix(-1 0 0 1 200 0)">${markup}</g>`; // שיקוף לצד השני
 
-export function figureSvg({ top, under, bottom, shoes, outerwear, scarf, accessory }, profile = {}) {
+export function figureSvg({ hat, top, under, bottom, shoes, outerwear, scarf, accessory }, profile = {}) {
   const b = BUILD[profile.build] ?? 1;
   const w = (item, base) => base * b * (WIDTH[item?.fitOnBody] ?? 1);
   const sleeve = (item, half, long, pad) => {
@@ -54,6 +54,9 @@ export function figureSvg({ top, under, bottom, shoes, outerwear, scarf, accesso
   }
   if (scarf) {
     out += shape('M82 70 Q100 86 118 70 L122 84 Q100 100 78 84 Z', color(scarf)) + shape('M104 88 L118 86 L122 160 L108 162 Z', color(scarf));
+  }
+  if (hat) {
+    out += shape('M74 38 Q76 10 100 10 Q124 10 126 38 Z', color(hat)) + shape('M72 36 L134 36 Q136 43 128 43 L74 42 Z', color(hat));
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 404" role="img" aria-label="הדמיית הלוק על דמות מאוירת">${out}</svg>`;
 }

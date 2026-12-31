@@ -1,7 +1,7 @@
 // מנוע ההמלצות: בונה צירופים מפריטים זמינים בלבד, מנקד ובוחר לוקים מגוונים
-import { slotOf, canBeUnder } from '../constants.js';
+import { slotOfItem, canBeUnder } from '../constants.js';
 import { parseBrief } from './brief.js';
-import { scoreLook, itemsOf, sameColorAsBottom } from './scoring.js';
+import { scoreLook, itemsOf, sameColorAsBottom, hatScore } from './scoring.js';
 
 const PER_SLOT = 10; // תקרה לכל משבצת, כדי שגם ארון גדול יחושב מהר
 
@@ -13,8 +13,8 @@ export function usableItems(items, brief, excludeIds = []) {
 }
 
 function bySlot(items, brief) {
-  const slots = { top: [], bottom: [], shoes: [], outerwear: [], scarf: [], accessory: [] };
-  for (const item of items) slots[slotOf(item.category)]?.push(item);
+  const slots = { hat: [], top: [], bottom: [], shoes: [], outerwear: [], scarf: [], accessory: [] };
+  for (const item of items) slots[slotOfItem(item)]?.push(item);
   slots.under = brief.felt < 20 ? items.filter(canBeUnder) : [];
   const rank = (i) => Math.abs(i.formality - brief.formality) + Math.min(i.wearCount, 20) / 40;
   for (const key of Object.keys(slots)) slots[key].sort((a, b) => rank(a) - rank(b));
@@ -55,6 +55,16 @@ function addAccessory(look, accessories, brief, profile, now) {
   return best;
 }
 
+// הכובע הכי מתאים ללוק. אם כולם מתנגשים, בלי כובע (אלא אם ביקשו אותו)
+function withHat(look, hats, used, forced) {
+  const ranked = hats.map((hat) => ({ hat, score: hatScore(hat, look), times: used.get(hat.id) ?? 0 }))
+    .filter((h) => forced || h.score > 0)
+    .sort((a, b) => b.score - a.score || a.times - b.times);
+  if (!ranked.length) return look;
+  used.set(ranked[0].hat.id, ranked[0].times + 1);
+  return { ...look, hat: ranked[0].hat };
+}
+
 export function toResult({ look, score, explanation }) {
   const items = itemsOf(look).map((i) => i.id);
   return {
@@ -74,7 +84,7 @@ export function recommend({ items, profile = {}, request = {}, rejected = [], co
   const only = request.only ?? {};
   for (const [slot, ids] of Object.entries(only)) {
     if (!slots[slot]) continue;
-    slots[slot] = items.filter((i) => ids.includes(i.id) && i.status === 'available' && slotOf(i.category) === slot);
+    slots[slot] = items.filter((i) => ids.includes(i.id) && i.status === 'available' && slotOfItem(i) === slot);
   }
   const missing = Object.entries({ top: 'חולצה', bottom: 'מכנסיים', shoes: 'נעליים' })
     .filter(([slot]) => !slots[slot].length).map(([, he]) => he);
@@ -85,7 +95,9 @@ export function recommend({ items, profile = {}, request = {}, rejected = [], co
   for (const look of combos(slots, brief, only)) {
     if (sameColorAsBottom(look)) continue;
     if (skip.has(comboKey(itemsOf(look).filter((i) => i.category !== 'accessory').map((i) => i.id)))) continue;
-    candidates.push({ look, score: scoreLook(look, brief, profile, now).score });
+    // כשיש כובע, לוקים שהוא משתלב בהם עולים בדירוג, כדי שאפשר יהיה להציע אותו בכל בריף
+    const hatBonus = slots.hat.length ? 4 * Math.max(...slots.hat.map((hat) => hatScore(hat, look))) : 0;
+    candidates.push({ look, score: scoreLook(look, brief, profile, now).score + hatBonus });
   }
   candidates.sort((a, b) => b.score - a.score);
 
@@ -112,21 +124,21 @@ export function recommend({ items, profile = {}, request = {}, rejected = [], co
     for (const item of itemsOf(best.look)) used[item.id] = (used[item.id] ?? 0) + 1;
   }
 
+  const hatsWorn = new Map();
   const looks = picked.map((p) => {
-    if (only.accessory?.length && slots.accessory.length) {
-      const look = { ...p.look, accessory: slots.accessory[0] };
-      return toResult({ look, ...scoreLook(look, brief, profile, now) });
-    }
-    return toResult(addAccessory(p.look, slots.accessory, brief, profile, now));
+    let look = withHat(p.look, slots.hat, hatsWorn, Boolean(only.hat?.length));
+    if (only.accessory?.length && slots.accessory.length) look = { ...look, accessory: slots.accessory[0] };
+    else look = addAccessory(look, slots.accessory, brief, profile, now).look;
+    return toResult({ look, ...scoreLook(look, brief, profile, now) });
   });
   const warnings = looks.length < 3 ? ['נמצאו פחות מ-3 שילובים. כדאי להוסיף פריטים.'] : [];
   return { brief, looks, warnings };
 }
 
 const lookFromIds = (items, ids) => {
-  const look = { top: null, under: null, bottom: null, shoes: null, outerwear: null, scarf: null, accessory: null };
+  const look = { hat: null, top: null, under: null, bottom: null, shoes: null, outerwear: null, scarf: null, accessory: null };
   for (const item of ids.map((id) => items.find((i) => i.id === id)).filter(Boolean)) {
-    const slot = slotOf(item.category);
+    const slot = slotOfItem(item);
     // שתי חולצות: הקצרה היא העליונה, והארוכה מתחתיה
     if (slot === 'top' && look.top) {
       const [upper, lower] = item.category === 'top_short' ? [item, look.top] : [look.top, item];
@@ -149,7 +161,7 @@ export function alternatives({ items, profile = {}, request = {}, itemIds, slot,
   const look = lookFromIds(items, itemIds);
   if (!look.top || !look.bottom || !look.shoes) return [];
   return usableItems(items, brief)
-    .filter((i) => (slot === 'under' ? canBeUnder(i) && look.top.category === 'top_short' : slotOf(i.category) === slot)
+    .filter((i) => (slot === 'under' ? canBeUnder(i) && look.top.category === 'top_short' : slotOfItem(i) === slot)
       && (slot !== 'top' || !look.under || i.category === 'top_short')
       && i.id !== look[slot]?.id && i.id !== look.top.id && !sameColorAsBottom({ ...look, [slot]: i }))
     .map((item) => ({ id: item.id, score: scoreLook({ ...look, [slot]: item }, brief, profile, now).score }))

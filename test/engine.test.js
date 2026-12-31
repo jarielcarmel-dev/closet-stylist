@@ -103,3 +103,15 @@ test('בחורף: ארוכה דקה מתחת לקצרה, ובחום לא', () =>
   assert.deepEqual(again.slots.under, 'thin');
   assert.equal(again.slots.top, layered[0].slots.top);
 });
+
+test('כובע מוצע בכל בריף, בנוסף לחגורה', () => {
+  const hat = { ...byId('demo-belt-brown'), id: 'hat', name: 'כובע טיקי', customCategory: 'כובע', primaryColor: 'burgundy' };
+  const all = [...items, hat];
+  for (const text of ['יום חם בפארק', 'בחורף', 'חתונה', 'ספורט']) {
+    const { looks } = recommend({ items: all, request: { text } });
+    assert.ok(looks.every((l) => l.slots.hat === 'hat'), `${text}: ${looks.map((l) => l.slots.hat)}`);
+    for (const look of looks) assert.ok(look.slots.accessory !== 'hat');
+    const withHat = looks.find((l) => l.slots.hat);
+    assert.equal(explain({ items: all, request: { text }, itemIds: withHat.items }).slots.hat, 'hat');
+  }
+});

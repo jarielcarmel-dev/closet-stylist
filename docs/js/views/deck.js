@@ -1,4 +1,4 @@
-import { canBeUnder, SLOTS, FORMALITY, REJECT_REASONS, slotOf } from '../constants.js';
+import { canBeUnder, isHat, SLOTS, FORMALITY, REJECT_REASONS, slotOf } from '../constants.js';
 import { api, show, h, picture, toast, openDialog, dialog } from '../ui.js';
 import { state, saveState } from '../state.js';
 import { figureSvg } from '../figure.js';
@@ -50,7 +50,7 @@ export async function deckView(root) {
   const swap = (slot) => run(async () => {
     const look = current();
     const options = await api('POST', 'alternatives', { request: state.request, itemIds: look.items, slot });
-    const removable = ['under', 'outerwear', 'scarf', 'accessory'].includes(slot) && look.slots[slot];
+    const removable = ['hat', 'under', 'outerwear', 'scarf', 'accessory'].includes(slot) && look.slots[slot];
     openDialog(`${look.slots[slot] ? 'החלפת' : 'הוספת'} ${SLOTS[slot]}`,
       h('p', { class: 'muted' }, 'מסודר מההתאמה הטובה ביותר לפחות טובה.'),
       h('div', { class: 'grid picker' },
@@ -98,13 +98,14 @@ export async function deckView(root) {
 
   // מקום לשכבה תחתונה מוצג רק מתחת לחולצה קצרה, וכשיש חולצה מתאימה
   const optionalSlot = (look, slot) => ['outerwear', 'scarf', 'accessory'].includes(slot)
+    || (slot === 'hat' && items.some((i) => isHat(i) && i.status === 'available'))
     || (slot === 'under' && byId(look.slots.top).category === 'top_short' && items.some((i) => canBeUnder(i) && i.status === 'available'));
 
   function collage(look) {
     return h('div', { class: 'collage' }, Object.entries(SLOTS).map(([slot, label]) => {
       const item = byId(look.slots[slot]);
       const optional = optionalSlot(look, slot);
-      if (slot === 'under' && !item && !optional) return null;
+      if ((slot === 'under' || slot === 'hat') && !item && !optional) return null;
       return h('div', { class: `piece ${slot} ${item ? '' : 'vacant'}` },
         item
           ? [picture(item),

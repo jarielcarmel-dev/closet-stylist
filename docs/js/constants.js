@@ -1,6 +1,6 @@
 // הגדרות משותפות לשרת ולדפדפן
 // מוצג במסך "הארון", כדי לדעת איזו גרסה רצה בטלפון. לעדכן יחד עם CACHE ב-sw.js
-export const VERSION = 19;
+export const VERSION = 20;
 
 export const CATEGORIES = {
   top_short: 'חולצה קצרה',
@@ -48,7 +48,7 @@ export const COLORS = {
   purple: { he: 'סגול', hex: '#66508a', neutral: false, light: 3, hue: 'purple' },
 };
 export const SLOTS = {
-  outerwear: 'שכבה עליונה', top: 'חולצה', under: 'ארוכה מתחת', bottom: 'מכנסיים', shoes: 'נעליים', scarf: 'צעיף', accessory: 'אקססורי',
+  hat: 'כובע', outerwear: 'שכבה עליונה', top: 'חולצה', under: 'ארוכה מתחת', bottom: 'מכנסיים', shoes: 'נעליים', scarf: 'צעיף', accessory: 'אקססורי',
 };
 export const slotOf = (category) => (category.startsWith('top_') ? 'top' : category.startsWith('bottom') ? 'bottom' : category);
 // שם הקטגוריה להצגה: קטגוריה אישית אם יש, אחרת המובנית
@@ -70,6 +70,9 @@ const GUESSES = [
   ['accessory', /כובע|חגורה|שעון|משקפ|תיק|שרשרת|טבעת/],
 ];
 export const guessType = (name) => GUESSES.find(([, pattern]) => pattern.test(name))?.[0] ?? '';
+// כובע מקבל מקום משלו בלוק, ולא מתחרה בחגורה
+export const isHat = (item) => item.category === 'accessory' && /כובע|קסקט|ביני/.test(`${item.customCategory ?? ''} ${item.name ?? ''}`);
+export const slotOfItem = (item) => (isHat(item) ? 'hat' : slotOf(item.category));
 export const REJECT_REASONS = {
   too_hot: 'יהיה לי חם',
   too_cold: 'יהיה לי קר',

@@ -131,7 +131,7 @@ function formalityScore(look, brief) {
 
 function rotationScore(items, now) {
   return items.reduce((score, i) => {
-    if (i.category === 'shoes' || i.category === 'accessory') return score;
+    if (i.category === 'shoes' || i.category === 'accessory') return score; // כולל כובע
     const days = i.lastWornAt ? (now - Date.parse(i.lastWornAt)) / 86400000 : Infinity;
     if (days < 2) return score - 6;
     if (days < 5) return score - 2;
@@ -158,13 +158,23 @@ function shadeScore({ top, bottom, outerwear }) {
   return { score: 0, text: null };
 }
 
-export const itemsOf = (look) => ['outerwear', 'top', 'under', 'bottom', 'shoes', 'scarf', 'accessory'].map((s) => look[s]).filter(Boolean);
+// כובע: ניטרלי מתאים תמיד. צבעוני הכי טוב כשהוא הנגיעה הצבעונית היחידה, או חוזר על צבע שכבר בלוק
+export function hatScore(hat, look) {
+  if (COLORS[hat.primaryColor].neutral) return 2;
+  const worn = [look.outerwear, look.top, look.under, look.bottom].filter(Boolean);
+  const others = worn.filter((i) => !COLORS[i.primaryColor].neutral);
+  if (!others.length) return 4;
+  return others.every((i) => COLORS[i.primaryColor].hue === COLORS[hat.primaryColor].hue) ? 3 : -3;
+}
+
+export const itemsOf = (look) => ['hat', 'outerwear', 'top', 'under', 'bottom', 'shoes', 'scarf', 'accessory'].map((s) => look[s]).filter(Boolean);
 
 export function scoreLook(look, brief, profile = {}, now = Date.now()) {
   const colors = colorScore(look);
   const fit = fitScore(look, profile);
   const weather = weatherScore(look, brief);
   const formality = formalityScore(look, brief);
+  if (look.hat) colors.text += ` ${look.hat.name} ${hatScore(look.hat, look) > 0 ? 'משתלב' : 'מתנגש קצת'} עם שאר הצבעים.`;
   return {
     score: colors.score + fit.score + weather.score + formality.score + rotationScore(itemsOf(look), now),
     explanation: { brief: formality.text, colors: colors.text, fit: fit.text, weather: weather.text },

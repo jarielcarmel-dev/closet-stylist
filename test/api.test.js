@@ -46,7 +46,7 @@ test('קטגוריה אישית: יצירה, שיוך, גיבוי והסרה', a
   await api('POST', 'categories', { name: 'כובע', base: 'accessory' });
   const item = await api('POST', 'items', { name: 'כובע שחור', category: 'accessory', customCategory: 'כובע', primaryColor: 'black', fabricWeight: 'light', fitOnBody: 'regular', formality: 2 });
   const chat = await api('POST', 'chat', { message: 'בא לי כובע', request: {} });
-  assert.deepEqual(chat.only, { accessory: [item.id] });
+  assert.deepEqual(chat.only, { hat: [item.id] });
   const other = fresh();
   await other('POST', 'backup', await api('GET', 'backup'));
   assert.deepEqual(await other('GET', 'categories'), [{ name: 'כובע', base: 'accessory' }]);
