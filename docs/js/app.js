@@ -22,7 +22,22 @@ async function route() {
   } catch (error) { toast(error.message); }
 }
 // עבודה בלי רשת (רק ב-https או localhost), ובקשה מהדפדפן לא למחוק את הנתונים
-navigator.serviceWorker?.register('sw.js').catch(() => {});
+// עדכון אוטומטי: בודקים בכל חזרה לאפליקציה, ומרעננים כשלא באמצע טופס או צילום
+const sw = navigator.serviceWorker;
+if (sw) {
+  let outdated = false;
+  const hadVersion = Boolean(sw.controller); // בהתקנה ראשונה אין מה לרענן
+  const refresh = () => { if (outdated && !document.querySelector('dialog[open]')) location.reload(); };
+  sw.addEventListener('controllerchange', () => { if (hadVersion) { outdated = true; refresh(); } });
+  sw.register('sw.js', { updateViaCache: 'none' }).then((registration) => {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      registration.update().catch(() => {});
+      refresh();
+    });
+    addEventListener('hashchange', refresh);
+  }).catch(() => {});
+}
 navigator.storage?.persist?.();
 addEventListener('hashchange', route);
 route();
