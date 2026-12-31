@@ -1,6 +1,7 @@
 // ניקוד לוק: מזג אוויר, רשמיות, צבעים, גזרות, העדפות ורוטציה. מחזיר גם הסברים בעברית
 import { COLORS } from '../constants.js';
 import { shadeOf, shadeGap } from './color.js';
+import { pairingScore } from './pairings.js';
 
 const WARMTH = {
   top_short: { light: 1, medium: 1.5, heavy: 2, windproof: 1.5 },
@@ -49,6 +50,9 @@ function colorScore({ top, bottom, outerwear, shoes, scarf, accessory }) {
   const shade = shadeScore({ top, bottom, outerwear });
   score += shade.score;
   if (shade.text) text += `. ${shade.text}`;
+  const pairing = pairingScore({ top, bottom, outerwear });
+  score += pairing.score;
+  if (pairing.text) text += `. ${pairing.text}`;
   if (top.primaryColor === bottom.primaryColor) score -= 8;
   if (accessory) {
     const [a, b] = [accessory.primaryColor, shoes.primaryColor];

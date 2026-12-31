@@ -37,3 +37,11 @@ test('זית כהה וזית בהיר שונים, וגוונים כמעט זהי
   assert.ok(sameColorAsBottom({ top: item('denim', '#2f3f5c'), bottom }));
   assert.ok(!sameColorAsBottom({ top: item('denim', '#7d9bc4'), bottom }));
 });
+
+test('התאמות ממדריכי סטייל משפיעות על הניקוד', async () => {
+  const { pairingScore } = await import('../docs/js/engine/pairings.js');
+  const c = (primaryColor) => ({ primaryColor });
+  assert.ok(pairingScore({ top: c('white'), bottom: c('navy') }).score > 0);
+  assert.ok(pairingScore({ top: c('black'), bottom: c('navy') }).score < 0);
+  assert.equal(pairingScore({ top: c('white'), bottom: c('orange') }).score, 0);
+});
