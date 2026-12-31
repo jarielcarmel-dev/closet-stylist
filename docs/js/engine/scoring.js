@@ -22,8 +22,8 @@ const CLASH = new Set(['pink|red', 'orange|red', 'green|red', 'orange|pink', 'pu
 const HARMONY = new Set(['blue|orange', 'blue|yellow', 'blue|pink', 'blue|red', 'blue|green', 'blue|purple', 'green|purple', 'orange|teal', 'green|yellow', 'green|orange']);
 
 // ההעדפה: לגוון, בלי "הכל באותו צבע", ובלי שילוב שנראה מגוחך
-function colorScore({ top, bottom, outerwear, shoes, scarf, accessory }) {
-  const main = [outerwear, top, bottom, shoes, scarf].filter(Boolean);
+function colorScore({ top, under, bottom, outerwear, shoes, scarf, accessory }) {
+  const main = [outerwear, top, under, bottom, shoes, scarf].filter(Boolean);
   const distinct = new Set(main.map((i) => i.primaryColor));
   const chroma = [...new Set(main.flatMap(hues))];
   const accent = main.find((i) => !COLORS[i.primaryColor].neutral);
@@ -93,15 +93,17 @@ function fitScore({ top, bottom, outerwear }, profile) {
 }
 
 function weatherScore(look, brief) {
-  const { top, bottom, outerwear, shoes, scarf } = look;
-  const warmth = [top, outerwear, scarf].filter(Boolean).reduce((sum, i) => sum + warmthOf(i), 0);
+  const { top, under, bottom, outerwear, shoes, scarf } = look;
+  const warmth = [top, under, outerwear, scarf].filter(Boolean).reduce((sum, i) => sum + warmthOf(i), 0);
   const gap = warmth - targetWarmth(brief.felt);
   // משקל מתון: את ההתאמה הסופית למזג האוויר המשתמש עושה בעצמו
   let score = -2 * Math.abs(gap);
   if (brief.felt < 18 && bottom.fabricWeight === 'light') score -= 8;
   if (brief.felt >= 25 && bottom.fabricWeight === 'heavy') score -= 6;
   if (brief.felt >= 25 && shoes.fabricWeight === 'heavy') score -= 5;
-  if (brief.felt < 16 && top.category === 'top_short') score -= 5;
+  if (brief.felt < 16 && top.category === 'top_short' && !under) score -= 5;
+  // סגנון חורפי אהוב: ארוכה דקה מתחת לקצרה. עדיף בצבעים שונים, כדי שהשרוולים ייראו
+  if (under) score += under.primaryColor === top.primaryColor ? 5 : 8;
   if (brief.felt < 18 && bottom.category === 'bottom_short') score -= 10;
   if (brief.windy && outerwear?.fabricWeight === 'windproof') score += 6;
   if (brief.rain && outerwear?.fabricWeight === 'windproof') score += 5;
@@ -139,8 +141,8 @@ function rotationScore(items, now) {
 
 // חוק קשיח: חולצה או שכבה עליונה לא באותו צבע כמו המכנסיים
 // גם גוון כמעט זהה נחשב אותו צבע, כששני הגוונים נמדדו מתמונות
-export const sameColorAsBottom = ({ top, bottom, outerwear }) =>
-  [top, outerwear].some((item) => item && (item.primaryColor === bottom.primaryColor
+export const sameColorAsBottom = ({ top, under, bottom, outerwear }) =>
+  [top, under, outerwear].some((item) => item && (item.primaryColor === bottom.primaryColor
     || (item.shadeHex && bottom.shadeHex && shadeGap(item, bottom) < 12)));
 
 // בהירות ועוצמה של הגוונים עצמם: ניגוד בין למעלה למטה, ולא שני גוונים עכורים או צעקניים יחד
@@ -155,7 +157,7 @@ function shadeScore({ top, bottom, outerwear }) {
   return { score: 0, text: null };
 }
 
-export const itemsOf = (look) => ['outerwear', 'top', 'bottom', 'shoes', 'scarf', 'accessory'].map((s) => look[s]).filter(Boolean);
+export const itemsOf = (look) => ['outerwear', 'top', 'under', 'bottom', 'shoes', 'scarf', 'accessory'].map((s) => look[s]).filter(Boolean);
 
 export function scoreLook(look, brief, profile = {}, now = Date.now()) {
   const colors = colorScore(look);

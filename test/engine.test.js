@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { recommend, alternatives } from '../docs/js/engine/recommend.js';
+import { recommend, alternatives, explain } from '../docs/js/engine/recommend.js';
 import { parseBrief } from '../docs/js/engine/brief.js';
 
 const items = JSON.parse(readFileSync(new URL('../docs/seed.json', import.meta.url)));
@@ -82,4 +82,22 @@ test('חלק עליון אף פעם לא בצבע של המכנסיים', () => 
   // גם בהחלפת פריט: ליד ג'ינס כחול לא מוצע ז'קט ג'ינס
   const itemIds = ['demo-tee-white', 'demo-jeans-blue', 'demo-sneaker-white'];
   assert.ok(!alternatives({ items, itemIds, slot: 'outerwear' }).includes('demo-jacket-denim'));
+});
+
+test('בחורף: ארוכה דקה מתחת לקצרה, ובחום לא', () => {
+  const thin = { ...byId('demo-shirt-blue'), id: 'thin', name: 'ארוכה דקה', primaryColor: 'black', fitOnBody: 'slim', formality: 2 };
+  const all = [...items, thin];
+  const winter = recommend({ items: all, request: { text: 'יציאה עם חברים בחורף' } }).looks;
+  const layered = winter.filter((l) => l.slots.under);
+  assert.ok(layered.length);
+  for (const look of layered) {
+    assert.equal(all.find((i) => i.id === look.slots.top).category, 'top_short');
+    assert.equal(look.slots.under, 'thin');
+    assert.notEqual(all.find((i) => i.id === look.slots.bottom).primaryColor, 'black');
+  }
+  assert.ok(recommend({ items: all, request: { text: 'יום חם' } }).looks.every((l) => !l.slots.under));
+  // הסבר מחדש שומר על שתי החולצות
+  const again = explain({ items: all, request: { text: 'בחורף' }, itemIds: layered[0].items });
+  assert.deepEqual(again.slots.under, 'thin');
+  assert.equal(again.slots.top, layered[0].slots.top);
 });

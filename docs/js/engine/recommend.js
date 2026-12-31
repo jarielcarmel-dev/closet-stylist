@@ -1,5 +1,5 @@
 // מנוע ההמלצות: בונה צירופים מפריטים זמינים בלבד, מנקד ובוחר לוקים מגוונים
-import { slotOf } from '../constants.js';
+import { slotOf, canBeUnder } from '../constants.js';
 import { parseBrief } from './brief.js';
 import { scoreLook, itemsOf, sameColorAsBottom } from './scoring.js';
 
@@ -15,6 +15,7 @@ export function usableItems(items, brief, excludeIds = []) {
 function bySlot(items, brief) {
   const slots = { top: [], bottom: [], shoes: [], outerwear: [], scarf: [], accessory: [] };
   for (const item of items) slots[slotOf(item.category)]?.push(item);
+  slots.under = brief.felt < 20 ? items.filter(canBeUnder) : [];
   const rank = (i) => Math.abs(i.formality - brief.formality) + Math.min(i.wearCount, 20) / 40;
   for (const key of Object.keys(slots)) slots[key].sort((a, b) => rank(a) - rank(b));
   // חוקי סף לפי מזג אוויר
@@ -36,10 +37,11 @@ function* combos(slots, brief, only) {
     : brief.felt >= 26 ? [null] : [null, ...top(slots.outerwear)];
   const scarves = forced('scarf') ? top(slots.scarf) : [null, ...top(slots.scarf).slice(0, 3)];
   for (const t of top(slots.top))
-    for (const bottom of top(slots.bottom))
-      for (const shoes of top(slots.shoes))
-        for (const outerwear of outers)
-          for (const scarf of scarves) yield { top: t, bottom, shoes, outerwear, scarf, accessory: null };
+    for (const under of t.category === 'top_short' ? [null, ...top(slots.under).slice(0, 3)] : [null])
+      for (const bottom of top(slots.bottom))
+        for (const shoes of top(slots.shoes))
+          for (const outerwear of outers)
+            for (const scarf of scarves) yield { top: t, under, bottom, shoes, outerwear, scarf, accessory: null };
 }
 
 function addAccessory(look, accessories, brief, profile, now) {
@@ -122,8 +124,15 @@ export function recommend({ items, profile = {}, request = {}, rejected = [], co
 }
 
 const lookFromIds = (items, ids) => {
-  const look = { top: null, bottom: null, shoes: null, outerwear: null, scarf: null, accessory: null };
-  for (const item of ids.map((id) => items.find((i) => i.id === id)).filter(Boolean)) look[slotOf(item.category)] = item;
+  const look = { top: null, under: null, bottom: null, shoes: null, outerwear: null, scarf: null, accessory: null };
+  for (const item of ids.map((id) => items.find((i) => i.id === id)).filter(Boolean)) {
+    const slot = slotOf(item.category);
+    // שתי חולצות: הקצרה היא העליונה, והארוכה מתחתיה
+    if (slot === 'top' && look.top) {
+      const [upper, lower] = item.category === 'top_short' ? [item, look.top] : [look.top, item];
+      Object.assign(look, { top: upper, under: lower });
+    } else look[slot] = item;
+  }
   return look;
 };
 
@@ -140,7 +149,9 @@ export function alternatives({ items, profile = {}, request = {}, itemIds, slot,
   const look = lookFromIds(items, itemIds);
   if (!look.top || !look.bottom || !look.shoes) return [];
   return usableItems(items, brief)
-    .filter((i) => slotOf(i.category) === slot && i.id !== look[slot]?.id && !sameColorAsBottom({ ...look, [slot]: i }))
+    .filter((i) => (slot === 'under' ? canBeUnder(i) && look.top.category === 'top_short' : slotOf(i.category) === slot)
+      && (slot !== 'top' || !look.under || i.category === 'top_short')
+      && i.id !== look[slot]?.id && i.id !== look.top.id && !sameColorAsBottom({ ...look, [slot]: i }))
     .map((item) => ({ id: item.id, score: scoreLook({ ...look, [slot]: item }, brief, profile, now).score }))
     .sort((a, b) => b.score - a.score)
     .map((a) => a.id);

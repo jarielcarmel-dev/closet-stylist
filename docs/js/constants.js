@@ -1,6 +1,6 @@
 // הגדרות משותפות לשרת ולדפדפן
 // מוצג במסך "הארון", כדי לדעת איזו גרסה רצה בטלפון. לעדכן יחד עם CACHE ב-sw.js
-export const VERSION = 16;
+export const VERSION = 17;
 
 export const CATEGORIES = {
   top_short: 'חולצה קצרה',
@@ -48,10 +48,13 @@ export const COLORS = {
   purple: { he: 'סגול', hex: '#66508a', neutral: false, light: 3, hue: 'purple' },
 };
 export const SLOTS = {
-  outerwear: 'שכבה עליונה', top: 'חולצה', bottom: 'מכנסיים', shoes: 'נעליים', scarf: 'צעיף', accessory: 'אקססורי',
+  outerwear: 'שכבה עליונה', top: 'חולצה', under: 'ארוכה מתחת', bottom: 'מכנסיים', shoes: 'נעליים', scarf: 'צעיף', accessory: 'אקססורי',
 };
 export const slotOf = (category) => (category.startsWith('top_') ? 'top' : category.startsWith('bottom') ? 'bottom' : category);
 // שם הקטגוריה להצגה: קטגוריה אישית אם יש, אחרת המובנית
+// שכבה: חולצה ארוכה דקה וצמודה-רגילה מתחת לחולצה קצרה. לא סווטשרט משוחרר ולא חולצה אלגנטית
+export const canBeUnder = (item) => item.category === 'top_long' && item.fabricWeight === 'light'
+  && ['slim', 'regular'].includes(item.fitOnBody) && item.formality <= 3;
 export const categoryName = (item) => item.customCategory || CATEGORIES[item.category];
 export const REJECT_REASONS = {
   too_hot: 'יהיה לי חם',

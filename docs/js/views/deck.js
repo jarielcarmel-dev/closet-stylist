@@ -1,4 +1,4 @@
-import { SLOTS, FORMALITY, REJECT_REASONS, slotOf } from '../constants.js';
+import { canBeUnder, SLOTS, FORMALITY, REJECT_REASONS, slotOf } from '../constants.js';
 import { api, show, h, picture, toast, openDialog, dialog } from '../ui.js';
 import { state, saveState } from '../state.js';
 import { figureSvg } from '../figure.js';
@@ -40,7 +40,7 @@ export async function deckView(root) {
 
   async function replaceItem(slot, newId) {
     const look = current();
-    const ids = look.items.filter((id) => slotOf(byId(id).category) !== slot);
+    const ids = Object.entries(look.slots).filter(([key, id]) => id && key !== slot).map(([, id]) => id);
     if (newId) ids.push(newId);
     state.looks[state.index] = await api('POST', 'explain', { request: state.request, itemIds: ids });
     dialog().close();
@@ -50,7 +50,7 @@ export async function deckView(root) {
   const swap = (slot) => run(async () => {
     const look = current();
     const options = await api('POST', 'alternatives', { request: state.request, itemIds: look.items, slot });
-    const removable = ['outerwear', 'scarf', 'accessory'].includes(slot) && look.slots[slot];
+    const removable = ['under', 'outerwear', 'scarf', 'accessory'].includes(slot) && look.slots[slot];
     openDialog(`${look.slots[slot] ? 'החלפת' : 'הוספת'} ${SLOTS[slot]}`,
       h('p', { class: 'muted' }, 'מסודר מההתאמה הטובה ביותר לפחות טובה.'),
       h('div', { class: 'grid picker' },
@@ -96,10 +96,15 @@ export async function deckView(root) {
       h('button', { class: 'ghost', onclick: () => (key === 'item' ? pickItem() : send(key)) }, label))));
   };
 
+  // מקום לשכבה תחתונה מוצג רק מתחת לחולצה קצרה, וכשיש חולצה מתאימה
+  const optionalSlot = (look, slot) => ['outerwear', 'scarf', 'accessory'].includes(slot)
+    || (slot === 'under' && byId(look.slots.top).category === 'top_short' && items.some((i) => canBeUnder(i) && i.status === 'available'));
+
   function collage(look) {
     return h('div', { class: 'collage' }, Object.entries(SLOTS).map(([slot, label]) => {
       const item = byId(look.slots[slot]);
-      const optional = ['outerwear', 'scarf', 'accessory'].includes(slot);
+      const optional = optionalSlot(look, slot);
+      if (slot === 'under' && !item && !optional) return null;
       return h('div', { class: `piece ${slot} ${item ? '' : 'vacant'}` },
         item
           ? [picture(item),
@@ -116,7 +121,7 @@ export async function deckView(root) {
     art.innerHTML = figureSvg(chosenItems, profile); // SVG שנבנה מקודי צבע וגזרה בלבד, בלי טקסט חופשי
     return h('div', {}, art, h('div', { class: 'strip' }, Object.entries(SLOTS).map(([slot, label]) => {
       const item = chosenItems[slot];
-      if (!item && (state.chosen || !['outerwear', 'scarf', 'accessory'].includes(slot))) return null;
+      if (!item && (state.chosen || !optionalSlot(look, slot))) return null;
       return h('button', { class: `mini ${item ? '' : 'vacant'}`, disabled: Boolean(state.chosen), onclick: () => swap(slot),
         'aria-label': item ? `החלף: ${item.name}` : `הוסף ${label}` },
         item ? picture(item) : h('b', {}, '+'), h('span', {}, item ? '⇄ החלף' : label));

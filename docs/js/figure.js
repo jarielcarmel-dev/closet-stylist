@@ -8,7 +8,7 @@ const color = (item, key = 'primaryColor') => (key === 'primaryColor' && item?.s
 const shape = (d, fill) => `<path d="${d}" fill="${fill}" stroke="#00000040" stroke-width="1.2" stroke-linejoin="round"/>`;
 const both = (markup) => `${markup}<g transform="matrix(-1 0 0 1 200 0)">${markup}</g>`; // שיקוף לצד השני
 
-export function figureSvg({ top, bottom, shoes, outerwear, scarf, accessory }, profile = {}) {
+export function figureSvg({ top, under, bottom, shoes, outerwear, scarf, accessory }, profile = {}) {
   const b = BUILD[profile.build] ?? 1;
   const w = (item, base) => base * b * (WIDTH[item?.fitOnBody] ?? 1);
   const sleeve = (item, half, long, pad) => {
@@ -40,6 +40,7 @@ export function figureSvg({ top, bottom, shoes, outerwear, scarf, accessory }, p
   if (top) {
     const half = w(top, 33);
     const hem = top.fitOnBody === 'cropped' ? 188 : top.fitOnBody === 'oversized' ? 220 : 204;
+    if (under) out += both(sleeve(under, half, true, -2)); // שרוולי השכבה התחתונה
     out += both(sleeve(top, half, top.category === 'top_long', 0)) + shape(torso(top, half, hem), color(top));
   }
   if (accessory && top?.fitOnBody !== 'oversized') {

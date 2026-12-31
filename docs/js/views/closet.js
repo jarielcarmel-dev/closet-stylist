@@ -48,7 +48,7 @@ export async function closetView(root) {
     const v = item ?? { category: 'top_short', primaryColor: 'white', fabricWeight: 'medium', fitOnBody: 'regular', formality: 2, status: 'available' };
     const newCategory = h('div', { class: 'form span', hidden: true },
       field('שם הקטגוריה החדשה', h('input', { name: 'newName', maxLength: 30, placeholder: 'למשל: כובע' })),
-      field('לאיזה סוג היא שייכת', select('newBase', CATEGORIES, 'accessory')));
+      field('לאיזה סוג היא שייכת', select('newBase', CATEGORIES, '', [['', 'בחר סוג…']])));
     // הסוג המובנה שמאחורי הבחירה, לפיו המנוע יודע איפה ללבוש את הפריט
     const baseOf = (value) => (value === 'new' ? form.elements.newBase.value
       : value.startsWith('custom:') ? custom.find((c) => `custom:${c.name}` === value)?.base : value);
