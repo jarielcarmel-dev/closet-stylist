@@ -1,3 +1,4 @@
+import { cloud, syncNow, syncStatus } from '../backend.js';
 import { BUILDS, FITS } from '../constants.js';
 import { capture } from '../camera.js';
 import { api, show, h, field, select, toast, readImage } from '../ui.js';
@@ -20,9 +21,48 @@ function backupBox(root) {
     } catch (error) { toast(error instanceof SyntaxError ? 'הקובץ לא תקין' : error.message); }
   } });
   return h('section', { class: 'backup' }, h('h2', {}, 'גיבוי'),
-    h('p', { class: 'muted small' }, 'הארון והתמונות שמורים רק במכשיר הזה. מומלץ לשמור גיבוי אחרי שמוסיפים בגדים.'),
+    h('p', { class: 'muted small' }, 'עותק לקובץ, בנוסף לענן.'),
     h('button', { class: 'ghost', type: 'button', onclick: save }, 'שמירת גיבוי'),
     h('label', { class: 'field' }, h('span', {}, 'טעינה מקובץ (מוסיף ומעדכן פריטים)'), input));
+}
+
+// כניסה לענן ומצב הסנכרון
+function cloudBox(root) {
+  const box = h('section', { class: 'backup' });
+  const draw = async () => {
+    const me = await cloud.session().catch(() => null);
+    const title = h('h2', {}, 'ענן');
+    if (me) {
+      return show(box, title,
+        h('p', { class: 'muted small' }, `מחובר: ${me.user.email}`),
+        h('p', { class: 'muted small' }, syncStatus.error ? `⚠ ${syncStatus.error}` : syncStatus.at ? `✓ מסונכרן (${syncStatus.at.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })})` : 'מסנכרן…'),
+        h('div', { class: 'row' },
+          h('button', { class: 'ghost', type: 'button', onclick: syncNow }, 'סנכרון עכשיו'),
+          h('button', { class: 'ghost', type: 'button', onclick: async () => { await cloud.signOut(); draw(); } }, 'יציאה')));
+    }
+    const email = h('input', { type: 'email', autocomplete: 'email', required: true, dir: 'ltr' });
+    const password = h('input', { type: 'password', autocomplete: 'current-password', required: true, minLength: 8, dir: 'ltr' });
+    const run = async (fn) => {
+      if (!email.reportValidity() || !password.reportValidity()) return;
+      try { await fn(); } catch (error) { toast(error.message); }
+    };
+    const form = h('form', { class: 'form' },
+      field('מייל', email), field('סיסמה (8 תווים לפחות)', password),
+      h('div', { class: 'row span' },
+        h('button', { class: 'primary', type: 'submit' }, 'כניסה'),
+        h('button', { class: 'ghost', type: 'button', onclick: () => run(async () => {
+          await cloud.signUp(email.value, password.value);
+          toast('נשלח מייל אישור. לוחצים על הקישור וחוזרים לכאן להיכנס');
+        }) }, 'יצירת חשבון')));
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      run(async () => { await cloud.signIn(email.value, password.value); await draw(); await syncNow(); });
+    });
+    show(box, title, h('p', { class: 'muted small' }, 'אחרי כניסה הארון והתמונות נשמרים גם בענן, באופן אוטומטי.'), form);
+  };
+  syncStatus.listener = () => { if (box.isConnected) draw(); };
+  draw();
+  return box;
 }
 
 export async function profileView(root) {
@@ -65,5 +105,5 @@ export async function profileView(root) {
     } catch (error) { toast(error.message); }
   });
   show(root, h('div', { class: 'page-head' }, h('h1', {}, 'הפרופיל שלי')),
-    h('p', { class: 'muted' }, 'העדפות הגזרה משפיעות על הדירוג. גובה ומבנה משפיעים על הדמות בהדמיה.'), form, backupBox(root));
+    h('p', { class: 'muted' }, 'העדפות הגזרה משפיעות על הדירוג. גובה ומבנה משפיעים על הדמות בהדמיה.'), form, cloudBox(root), backupBox(root));
 }

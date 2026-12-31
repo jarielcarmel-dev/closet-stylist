@@ -13,12 +13,12 @@ const ids = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').sl
 const count = (v) => (Number.isInteger(v) && v > 0 ? v : 0);
 const date = (v) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null);
 
-export function createApi({ storage, loadSeed }) {
+export function createApi({ storage, loadSeed, seedStorage = storage }) {
   let queue = Promise.resolve();
 
   async function items() {
     let list = await storage.get('closet');
-    if (!list) await storage.set('closet', (list = await loadSeed()));
+    if (!list) await seedStorage.set('closet', (list = await loadSeed()));
     return list.map((i) => (i.status === 'laundry' ? { ...i, status: 'available' } : i));
   }
   const profile = async () => (await storage.get('profile')) ?? { ...DEFAULT_PROFILE };

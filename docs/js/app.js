@@ -1,4 +1,5 @@
 import { h, toast } from './ui.js';
+import { syncNow } from './backend.js';
 import { briefView } from './views/brief.js';
 import { deckView } from './views/deck.js';
 import { closetView } from './views/closet.js';
@@ -48,4 +49,6 @@ if (sw) {
 }
 navigator.storage?.persist?.();
 addEventListener('hashchange', route);
-route();
+route().then(syncNow);
+addEventListener('online', syncNow);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
