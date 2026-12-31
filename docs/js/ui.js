@@ -1,5 +1,5 @@
 import { garmentSvg } from './garment-art.js';
-import { COLORS } from './constants.js';
+import { analyzeShade } from './engine/color.js';
 
 export { api } from './backend.js';
 
@@ -61,23 +61,19 @@ export async function readImage(file) {
   return { canvas, dataUrl: canvas.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.82) };
 }
 
-// הצעת צבע: הצבע הנפוץ ביותר במרכז התמונה, מתוך הפלטה
-export function guessColor(canvas) {
-  const small = h('canvas', { width: 40, height: 40 });
+// הגוון המדויק מתוך תמונה (canvas), על עותק מוקטן
+export function shadeFromCanvas(canvas) {
+  const scale = 120 / Math.max(canvas.width, canvas.height);
+  const small = h('canvas', { width: Math.round(canvas.width * scale), height: Math.round(canvas.height * scale) });
   const ctx = small.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(canvas, canvas.width * 0.25, canvas.height * 0.25, canvas.width * 0.5, canvas.height * 0.5, 0, 0, 40, 40);
-  const { data } = ctx.getImageData(0, 0, 40, 40);
-  const palette = Object.entries(COLORS).map(([key, c]) => [key, [1, 3, 5].map((i) => parseInt(c.hex.slice(i, i + 2), 16))]);
-  const votes = {};
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] < 128) continue;
-    let best;
-    let min = Infinity;
-    for (const [key, [r, g, b]] of palette) {
-      const d = 2 * (data[i] - r) ** 2 + 4 * (data[i + 1] - g) ** 2 + 3 * (data[i + 2] - b) ** 2;
-      if (d < min) { min = d; best = key; }
-    }
-    votes[best] = (votes[best] ?? 0) + 1;
-  }
-  return Object.entries(votes).sort((a, b) => b[1] - a[1])[0]?.[0];
+  ctx.drawImage(canvas, 0, 0, small.width, small.height);
+  return analyzeShade(ctx.getImageData(0, 0, small.width, small.height));
+}
+export async function shadeFromUrl(url) {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const canvas = h('canvas', { width: img.naturalWidth, height: img.naturalHeight });
+  canvas.getContext('2d').drawImage(img, 0, 0);
+  return shadeFromCanvas(canvas);
 }

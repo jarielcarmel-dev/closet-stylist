@@ -26,6 +26,8 @@ export function cleanItem(input) {
     fitOnBody: oneOf(input.fitOnBody, FITS, 'גזרה'),
     formality,
     // 'laundry' היה סטטוס בגרסה קודמת
+    // הגוון שזוהה מהתמונה
+    shadeHex: /^#[0-9a-f]{6}$/i.test(input.shadeHex ?? '') ? input.shadeHex.toLowerCase() : null,
     status: oneOf(input.status === 'laundry' ? 'available' : input.status ?? 'available', STATUSES, 'סטטוס'),
     imageUrl: imageUrl(input.imageUrl),
     onBodyImageUrl: imageUrl(input.onBodyImageUrl),

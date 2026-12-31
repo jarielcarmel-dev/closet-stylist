@@ -1,8 +1,8 @@
 // עבודה בלי רשת: קודם מהרשת (כדי לקבל עדכונים), ובלי רשת מהמטמון
-const CACHE = 'closet-v12';
+const CACHE = 'closet-v13';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'seed.json', 'css/styles.css', 'icons/icon-180.png',
   ...['app', 'api-core', 'backend', 'camera', 'cloud', 'on-me', 'constants', 'db', 'figure', 'garment-art', 'renderer', 'state', 'ui', 'validate',
-    'engine/brief', 'engine/chat', 'engine/recommend', 'engine/scoring', 'views/brief', 'views/closet', 'views/deck', 'views/profile']
+    'engine/brief', 'engine/chat', 'engine/color', 'engine/recommend', 'engine/scoring', 'views/brief', 'views/closet', 'views/deck', 'views/profile']
     .map((name) => `js/${name}.js`)];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((url) => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting())));

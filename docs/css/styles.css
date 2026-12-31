@@ -113,6 +113,7 @@ summary { cursor: pointer; color: var(--muted); }
 .mirror > video, .mirror > img { transform: scaleX(-1); }
 .countdown { position: absolute; inset: 0; display: grid; place-items: center; font-size: 6rem; text-shadow: 0 0 12px #000; pointer-events: none; }
 #refresh { font-size: .85rem; padding: .3rem .8rem; border-radius: 99px; white-space: nowrap; }
+.swatch { display: inline-block; width: .9rem; height: .9rem; border-radius: 50%; border: 1px solid #0003; margin-inline-end: .35rem; vertical-align: -.1rem; }
 @media (max-width: 760px) {
   body { padding-top: env(safe-area-inset-top); }
   .topbar { padding: .5rem 1rem; justify-content: space-between; flex-wrap: nowrap; }

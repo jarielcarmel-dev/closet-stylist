@@ -1,7 +1,8 @@
 import { CATEGORIES, WEIGHTS, FITS, STATUSES, FORMALITY, COLORS, categoryName } from '../constants.js';
+import { nearestColor } from '../engine/color.js';
 import { capture } from '../camera.js';
 import { DEFAULT_HEM } from '../on-me.js';
-import { api, show, h, picture, select, field, toast, openDialog, dialog, readImage, guessColor } from '../ui.js';
+import { api, show, h, picture, select, field, toast, openDialog, dialog, readImage, shadeFromCanvas, shadeFromUrl } from '../ui.js';
 
 const filters = { category: '', status: '', q: '' };
 
@@ -30,7 +31,7 @@ export async function closetView(root) {
     return h('article', { class: `card ${item.status}` },
       h('button', { class: 'thumb', 'aria-label': `עריכת ${item.name}`, onclick: () => edit(item) }, picture(item)),
       h('h3', {}, item.name),
-      h('p', { class: 'muted small' }, `${categoryName(item)} · ${COLORS[item.primaryColor].he} · נלבש ${item.wearCount} פעמים`),
+      h('p', { class: 'muted small' }, item.shadeHex && h('i', { class: 'swatch', style: `background:${item.shadeHex}`, title: 'הגוון שזוהה' }), `${categoryName(item)} · ${COLORS[item.primaryColor].he} · נלבש ${item.wearCount} פעמים`),
       item.status !== 'available' && h('span', { class: 'badge' }, STATUSES[item.status]),
       h('div', { class: 'row' },
         item.status === 'archived'
@@ -112,7 +113,9 @@ export async function closetView(root) {
         delete data.newBase;
         delete data.image;
         delete data.onBody;
-        data.imageUrl = image.size ? (await readImage(image)).dataUrl : item?.imageUrl ?? null;
+        const picked = image.size ? await readImage(image) : null;
+        data.imageUrl = picked ? picked.dataUrl : item?.imageUrl ?? null;
+        data.shadeHex = picked ? shadeFromCanvas(picked.canvas) : item?.shadeHex ?? (data.imageUrl && await shadeFromUrl(data.imageUrl));
         data.onBodyImageUrl = worn;
         data.hemY = worn && data.category in DEFAULT_HEM ? hem.value : null;
         await api(item ? 'PUT' : 'POST', item ? `items/${item.id}` : 'items', data);
@@ -129,8 +132,11 @@ export async function closetView(root) {
       const [picked] = form.elements.image.files;
       if (!picked) return;
       try {
-        const color = guessColor((await readImage(picked)).canvas);
-        if (color) { form.elements.primaryColor.value = color; toast(`הצעתי צבע: ${COLORS[color].he}. כדאי לבדוק`); }
+        const shade = shadeFromCanvas((await readImage(picked)).canvas);
+        if (!shade) return;
+        const color = nearestColor(shade);
+        form.elements.primaryColor.value = color;
+        toast(`זיהיתי ${COLORS[color].he}. אפשר לשנות`);
       } catch (error) { toast(error.message); }
     });
     for (const name of ['category', 'newBase']) {

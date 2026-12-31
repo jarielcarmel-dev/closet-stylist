@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { analyzeShade, nearestColor, shadeGap } from '../docs/js/engine/color.js';
+import { sameColorAsBottom } from '../docs/js/engine/scoring.js';
+
+// תמונה מדומה: רקע לבן עם צללה קלה, ובגד במרכז עם קפלים כהים יותר
+function photo(garment, width = 100, height = 100) {
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const inside = x > 25 && x < 75 && y > 20 && y < 85;
+      const fold = inside && x % 9 === 0 ? 0.8 : 1;
+      const base = inside ? garment.map((v) => v * fold) : [250 - y / 10, 250 - y / 10, 250 - y / 10];
+      data.set([...base, 255], (y * width + x) * 4);
+    }
+  }
+  return { data, width, height };
+}
+const close = (hex, rgb) => [1, 3, 5].every((i, k) => Math.abs(parseInt(hex.slice(i, i + 2), 16) - rgb[k]) <= 4);
+
+test('מזהה את הגוון של הבגד ולא של הרקע', () => {
+  const darkOlive = [62, 68, 40];
+  const shade = analyzeShade(photo(darkOlive));
+  assert.ok(close(shade, darkOlive), shade);
+  assert.equal(nearestColor(shade), 'olive');
+  assert.ok(close(analyzeShade(photo([170, 200, 228])), [170, 200, 228]));
+});
+
+test('בגד לבן על רקע לבן לא נופל', () => {
+  assert.equal(nearestColor(analyzeShade(photo([247, 246, 242]))), 'white');
+});
+
+test('זית כהה וזית בהיר שונים, וגוונים כמעט זהים נחשבים אותו צבע', () => {
+  const item = (primaryColor, shadeHex) => ({ primaryColor, shadeHex });
+  assert.ok(shadeGap(item('olive', '#3e4428'), item('olive', '#9a9c6e')) > 25);
+  const bottom = item('navy', '#2b3a55');
+  assert.ok(sameColorAsBottom({ top: item('denim', '#2f3f5c'), bottom }));
+  assert.ok(!sameColorAsBottom({ top: item('denim', '#7d9bc4'), bottom }));
+});

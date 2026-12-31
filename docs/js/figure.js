@@ -4,7 +4,7 @@ import { COLORS } from './constants.js';
 const WIDTH = { slim: 0.9, tailored: 0.95, regular: 1, cropped: 1.02, relaxed: 1.15, oversized: 1.3 };
 const BUILD = { slim: 0.92, average: 1, athletic: 1.05, broad: 1.12, heavy: 1.18 };
 const SKIN = '#d8b59a';
-const color = (item, key = 'primaryColor') => COLORS[item?.[key]]?.hex;
+const color = (item, key = 'primaryColor') => (key === 'primaryColor' && item?.shadeHex) || COLORS[item?.[key]]?.hex;
 const shape = (d, fill) => `<path d="${d}" fill="${fill}" stroke="#00000040" stroke-width="1.2" stroke-linejoin="round"/>`;
 const both = (markup) => `${markup}<g transform="matrix(-1 0 0 1 200 0)">${markup}</g>`; // שיקוף לצד השני
 

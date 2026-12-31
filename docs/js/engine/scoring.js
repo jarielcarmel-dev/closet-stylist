@@ -1,5 +1,6 @@
 // ניקוד לוק: מזג אוויר, רשמיות, צבעים, גזרות, העדפות ורוטציה. מחזיר גם הסברים בעברית
 import { COLORS } from '../constants.js';
+import { shadeOf, shadeGap } from './color.js';
 
 const WARMTH = {
   top_short: { light: 1, medium: 1.5, heavy: 2, windproof: 1.5 },
@@ -45,9 +46,10 @@ function colorScore({ top, bottom, outerwear, shoes, scarf, accessory }) {
     score = -10;
     text = 'יותר מדי צבעים בולטים יחד';
   }
-  const contrast = Math.abs(COLORS[top.primaryColor].light - COLORS[bottom.primaryColor].light);
-  if (contrast >= 3) { score += 4; text += ', עם ניגוד ברור בין החולצה למכנסיים'; }
-  else if (top.primaryColor === bottom.primaryColor) { score -= 8; text += ', חולצה ומכנסיים באותו צבע'; }
+  const shade = shadeScore({ top, bottom, outerwear });
+  score += shade.score;
+  if (shade.text) text += `. ${shade.text}`;
+  if (top.primaryColor === bottom.primaryColor) score -= 8;
   if (accessory) {
     const [a, b] = [accessory.primaryColor, shoes.primaryColor];
     if (a === b) { score += 3; text += '. החגורה תואמת לנעליים'; }
@@ -132,8 +134,22 @@ function rotationScore(items, now) {
 }
 
 // חוק קשיח: חולצה או שכבה עליונה לא באותו צבע כמו המכנסיים
+// גם גוון כמעט זהה נחשב אותו צבע, כששני הגוונים נמדדו מתמונות
 export const sameColorAsBottom = ({ top, bottom, outerwear }) =>
-  [top, outerwear].some((item) => item && item.primaryColor === bottom.primaryColor);
+  [top, outerwear].some((item) => item && (item.primaryColor === bottom.primaryColor
+    || (item.shadeHex && bottom.shadeHex && shadeGap(item, bottom) < 12)));
+
+// בהירות ועוצמה של הגוונים עצמם: ניגוד בין למעלה למטה, ולא שני גוונים עכורים או צעקניים יחד
+function shadeScore({ top, bottom, outerwear }) {
+  const upper = shadeOf(outerwear ?? top);
+  const lower = shadeOf(bottom);
+  const gap = Math.abs(upper.light - lower.light);
+  if (gap >= 25) return { score: 4, text: upper.light > lower.light ? 'חלק עליון בהיר מעל מכנסיים כהים' : 'חלק עליון כהה מעל מכנסיים בהירים' };
+  const soft = (s) => s.strength < 25 && s.light > 25 && s.light < 65;
+  if (upper.measured && lower.measured && gap < 12 && soft(upper) && soft(lower)) return { score: -7, text: 'שני גוונים עמומים באותה בהירות' };
+  if (upper.strength > 45 && lower.strength > 45) return { score: -5, text: 'שני גוונים חזקים יחד' };
+  return { score: 0, text: null };
+}
 
 export const itemsOf = (look) => ['outerwear', 'top', 'bottom', 'shoes', 'scarf', 'accessory'].map((s) => look[s]).filter(Boolean);
 
