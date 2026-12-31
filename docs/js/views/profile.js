@@ -1,6 +1,6 @@
 import { BUILDS, FITS } from '../constants.js';
 import { capture } from '../camera.js';
-import { api, h, field, select, toast, readImage } from '../ui.js';
+import { api, show, h, field, select, toast, readImage } from '../ui.js';
 
 // הנתונים נמצאים רק במכשיר הזה, לכן גיבוי לקובץ חשוב
 function backupBox(root) {
@@ -64,6 +64,6 @@ export async function profileView(root) {
       await profileView(root);
     } catch (error) { toast(error.message); }
   });
-  root.replaceChildren(h('div', { class: 'page-head' }, h('h1', {}, 'הפרופיל שלי')),
+  show(root, h('div', { class: 'page-head' }, h('h1', {}, 'הפרופיל שלי')),
     h('p', { class: 'muted' }, 'העדפות הגזרה משפיעות על הדירוג. גובה ומבנה משפיעים על הדמות בהדמיה.'), form, backupBox(root));
 }

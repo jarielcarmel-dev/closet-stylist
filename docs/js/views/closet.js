@@ -1,7 +1,7 @@
 import { CATEGORIES, WEIGHTS, FITS, STATUSES, FORMALITY, COLORS, categoryName } from '../constants.js';
 import { capture } from '../camera.js';
 import { DEFAULT_HEM } from '../on-me.js';
-import { api, h, picture, select, field, toast, openDialog, dialog, readImage, guessColor } from '../ui.js';
+import { api, show, h, picture, select, field, toast, openDialog, dialog, readImage, guessColor } from '../ui.js';
 
 const filters = { category: '', status: '', q: '' };
 
@@ -153,7 +153,7 @@ export async function closetView(root) {
     await closetView(root);
   };
 
-  root.replaceChildren(
+  show(root,
     h('div', { class: 'page-head' }, h('h1', {}, 'הארון שלי'),
       h('button', { class: 'primary', onclick: () => edit() }, '+ פריט חדש')),
     h('div', { class: 'toolbar' }, search, category, status),

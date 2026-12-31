@@ -17,6 +17,9 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
+// כמו replaceChildren, אבל מתעלם מתנאים שלא התקיימו ופורס מערכים
+export const show = (el, ...children) => el.replaceChildren(...children.flat().filter((c) => c || c === 0));
+
 export const picture = (item, url = item.imageUrl) => h('img', {
   src: url || `data:image/svg+xml;charset=utf-8,${encodeURIComponent(garmentSvg(item))}`,
   alt: item.name, loading: 'lazy',

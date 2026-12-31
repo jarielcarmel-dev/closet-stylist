@@ -1,5 +1,5 @@
 import { SLOTS, FORMALITY, REJECT_REASONS, slotOf } from '../constants.js';
-import { api, h, picture, toast, openDialog, dialog } from '../ui.js';
+import { api, show, h, picture, toast, openDialog, dialog } from '../ui.js';
 import { state, saveState } from '../state.js';
 import { figureSvg } from '../figure.js';
 import { onMeView } from '../on-me.js';
@@ -165,7 +165,7 @@ export async function deckView(root) {
     const look = current();
     const b = state.interpretation;
     if (!look) {
-      root.replaceChildren(h('div', { class: 'hero' }, h('h1', {}, 'אין כרגע לוקים להצגה'),
+      show(root, h('div', { class: 'hero' }, h('h1', {}, 'אין כרגע לוקים להצגה'),
         state.warnings.map((w) => h('p', {}, w)), h('a', { class: 'button primary', href: '#brief' }, 'לבריף חדש')));
       return;
     }
@@ -173,7 +173,7 @@ export async function deckView(root) {
     const render = await renderLook({ items: look.items.map(byId), profile });
     if (current() !== look) return;
     const slotItems = () => Object.fromEntries(Object.entries(look.slots).map(([slot, id]) => [slot, byId(id)]));
-    root.replaceChildren(
+    show(root,
       h('div', { class: 'chips summary' },
         [b.occasion, FORMALITY[Math.round(b.formality)], `${Math.round(b.temperature)}° (${b.temperatureSource})`,
           state.request.adjustments?.temperature && `הלבשה ${state.request.adjustments.temperature < 0 ? 'חמה' : 'קלה'} יותר, לפי הדחייה`,
