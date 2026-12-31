@@ -1,4 +1,4 @@
-import { api, h, toast, shadeFromUrl } from './ui.js';
+import { h, toast } from './ui.js';
 import { syncNow } from './backend.js';
 import { briefView } from './views/brief.js';
 import { deckView } from './views/deck.js';
@@ -49,15 +49,6 @@ if (sw) {
 }
 navigator.storage?.persist?.();
 addEventListener('hashchange', route);
-// לפריטים שהועלו לפני זיהוי הגוון: משלימים אותו ברקע
-async function fillShades() {
-  const missing = (await api('GET', 'items')).filter((i) => i.imageUrl && !i.shadeHex);
-  for (const item of missing) {
-    const shadeHex = await shadeFromUrl(item.imageUrl).catch(() => null);
-    if (shadeHex) await api('PUT', `items/${item.id}`, { shadeHex });
-  }
-  if (missing.length && !document.querySelector('dialog[open]')) await route();
-}
-route().then(syncNow).then(fillShades).catch(() => {});
+route().then(syncNow);
 addEventListener('online', syncNow);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });

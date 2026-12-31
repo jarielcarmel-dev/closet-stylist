@@ -66,7 +66,8 @@ export function analyzeShade({ data, width, height }) {
   const groups = new Map();
   for (const i of pixels) {
     const key = `${Math.round(lab[i][1] / 12)},${Math.round(lab[i][2] / 12)},${Math.round(lab[i][0] / 25)}`;
-    groups.set(key, [...(groups.get(key) ?? []), i]);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(i);
   }
   const main = [...groups.values()].sort((a, b) => b.length - a.length)[0];
   if (!main) return null;

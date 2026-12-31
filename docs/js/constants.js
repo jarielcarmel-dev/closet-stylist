@@ -1,4 +1,7 @@
 // הגדרות משותפות לשרת ולדפדפן
+// מוצג במסך "הארון", כדי לדעת איזו גרסה רצה בטלפון. לעדכן יחד עם CACHE ב-sw.js
+export const VERSION = 15;
+
 export const CATEGORIES = {
   top_short: 'חולצה קצרה',
   top_long: 'חולצה ארוכה / סריג',

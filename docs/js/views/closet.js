@@ -1,4 +1,4 @@
-import { CATEGORIES, WEIGHTS, FITS, STATUSES, FORMALITY, COLORS, categoryName } from '../constants.js';
+import { CATEGORIES, WEIGHTS, FITS, STATUSES, FORMALITY, COLORS, categoryName, VERSION } from '../constants.js';
 import { nearestColor } from '../engine/color.js';
 import { capture } from '../camera.js';
 import { DEFAULT_HEM } from '../on-me.js';
@@ -9,6 +9,7 @@ const filters = { category: '', status: '', q: '' };
 export async function closetView(root) {
   let items = await api('GET', 'items');
   let custom = await api('GET', 'categories');
+  const failed = new Map();
   // הרשימה לבחירה: המובנות, ואחריהן האישיות (עם קידומת כדי להבדיל)
   const categoryOptions = () => ({ ...CATEGORIES, ...Object.fromEntries(custom.map((c) => [`custom:${c.name}`, c.name])) });
   const valueOf = (item) => (item.customCategory ? `custom:${item.customCategory}` : item.category);
@@ -21,7 +22,7 @@ export async function closetView(root) {
       (!filters.category || valueOf(i) === filters.category)
       && (filters.status ? i.status === filters.status : i.status !== 'archived')
       && i.name.includes(filters.q));
-    count.textContent = `${shown.length} פריטים מוצגים`;
+    count.textContent = `${shown.length} פריטים מוצגים · גרסה ${VERSION}`;
     grid.replaceChildren(...shown.map((item) => card(item)));
     if (!shown.length) grid.append(h('p', { class: 'empty' }, 'אין פריטים להצגה.'));
   }
@@ -31,7 +32,10 @@ export async function closetView(root) {
     return h('article', { class: `card ${item.status}` },
       h('button', { class: 'thumb', 'aria-label': `עריכת ${item.name}`, onclick: () => edit(item) }, picture(item)),
       h('h3', {}, item.name),
-      h('p', { class: 'muted small' }, item.shadeHex && h('i', { class: 'swatch', style: `background:${item.shadeHex}`, title: 'הגוון שזוהה' }), `${categoryName(item)} · ${COLORS[item.primaryColor].he} · נלבש ${item.wearCount} פעמים`),
+      item.imageUrl && h('p', { class: 'small shade' }, item.shadeHex
+        ? ['גוון שזוהה: ', h('i', { class: 'swatch big-swatch', style: `background:${item.shadeHex}` })]
+        : failed.get(item.id) ? `הגוון לא זוהה: ${failed.get(item.id)}` : 'מזהה גוון…'),
+      h('p', { class: 'muted small' }, `${categoryName(item)} · ${COLORS[item.primaryColor].he} · נלבש ${item.wearCount} פעמים`),
       item.status !== 'available' && h('span', { class: 'badge' }, STATUSES[item.status]),
       h('div', { class: 'row' },
         item.status === 'archived'
@@ -173,4 +177,18 @@ export async function closetView(root) {
         await closetView(root);
       } }, 'הסרת פריטי הדמה')));
   draw();
+  fillShades().catch((error) => toast(`זיהוי הגוון נכשל: ${error.message}`));
+
+  // לפריטים שיש להם תמונה ועוד אין להם גוון
+  async function fillShades() {
+    for (const item of items.filter((i) => i.imageUrl && !i.shadeHex)) {
+      try {
+        const shadeHex = await shadeFromUrl(item.imageUrl);
+        if (!shadeHex) throw new Error('לא נמצא בד בתמונה');
+        await api('PUT', `items/${item.id}`, { shadeHex });
+      } catch (error) { failed.set(item.id, error.message); }
+      if (!root.isConnected) return;
+      await refresh();
+    }
+  }
 }
