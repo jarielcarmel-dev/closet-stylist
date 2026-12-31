@@ -1,6 +1,6 @@
 // הגדרות משותפות לשרת ולדפדפן
 // מוצג במסך "הארון", כדי לדעת איזו גרסה רצה בטלפון. לעדכן יחד עם CACHE ב-sw.js
-export const VERSION = 18;
+export const VERSION = 19;
 
 export const CATEGORIES = {
   top_short: 'חולצה קצרה',
@@ -55,7 +55,21 @@ export const slotOf = (category) => (category.startsWith('top_') ? 'top' : categ
 // שכבה: חולצה ארוכה דקה וצמודה-רגילה מתחת לחולצה קצרה. לא סווטשרט משוחרר ולא חולצה אלגנטית
 export const canBeUnder = (item) => item.category === 'top_long' && item.fabricWeight === 'light'
   && ['slim', 'regular'].includes(item.fitOnBody) && item.formality <= 3;
-export const categoryName = (item) => item.customCategory || CATEGORIES[item.category];
+// בקטגוריה אישית מציגים גם את הסוג, כדי שלא יהיה מוסתר איך המנוע מתייחס לפריט
+export const categoryName = (item) => (item.customCategory ? `${item.customCategory} (${CATEGORIES[item.category]})` : CATEGORIES[item.category]);
+
+// ניחוש הסוג לפי שם הקטגוריה. הסדר חשוב: "מכנס קצר" לפני "מכנס"
+const GUESSES = [
+  ['outerwear', /ג['׳]קט|ז['׳]קט|מעיל|בלייזר|אוברשירט|קפוצ|וסט|עליונה/],
+  ['bottom_short', /מכנס\S* קצר|ברמודה|שורט/],
+  ['bottom', /מכנס|ג['׳]ינס|טרנינג|דגמ/],
+  ['top_long', /ארוכה|סריג|סוודר|סווטשרט|סווטשירט|קרדיגן/],
+  ['top_short', /חולצ|טישרט|טי שירט|פולו|גופי/],
+  ['shoes', /נעל|סניקרס|מגפ|מוקסינ|סנדל|כפכפ/],
+  ['scarf', /צעיף/],
+  ['accessory', /כובע|חגורה|שעון|משקפ|תיק|שרשרת|טבעת/],
+];
+export const guessType = (name) => GUESSES.find(([, pattern]) => pattern.test(name))?.[0] ?? '';
 export const REJECT_REASONS = {
   too_hot: 'יהיה לי חם',
   too_cold: 'יהיה לי קר',

@@ -66,7 +66,14 @@ export function createApi({ storage, loadSeed, seedStorage = storage }) {
         const category = cleanCategory(body);
         const list = await categories();
         const existing = list.find((c) => c.name === category.name);
-        if (existing) return existing;
+        if (existing) {
+          // שינוי סוג של קטגוריה קיימת מעדכן גם את הפריטים שבה
+          if (existing.base !== category.base) {
+            await storage.set('categories', list.map((c) => (c.name === category.name ? category : c)));
+            await saveItems((await items()).map((i) => (i.customCategory === category.name ? { ...i, category: category.base } : i)));
+          }
+          return category;
+        }
         await storage.set('categories', [...list, category]);
         return category;
       }

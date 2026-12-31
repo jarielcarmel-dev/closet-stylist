@@ -60,3 +60,14 @@ test('פריט ישן בסטטוס כביסה נחשב זמין', async () => {
   assert.ok((await api('GET', 'items')).every((i) => i.status === 'available'));
   assert.ok((await api('POST', 'recommend', { request: {} })).looks.length >= 3);
 });
+
+test('שינוי סוג של קטגוריה מעביר גם את הפריטים, והסוג מנוחש מהשם', async () => {
+  const api = fresh();
+  await api('POST', 'categories', { name: 'ג׳קט', base: 'accessory' });
+  const item = await api('POST', 'items', { name: 'קורדרוי', category: 'accessory', customCategory: 'ג׳קט', primaryColor: 'olive', fabricWeight: 'medium', fitOnBody: 'oversized', formality: 2 });
+  await api('POST', 'categories', { name: 'ג׳קט', base: 'outerwear' });
+  assert.equal((await api('GET', 'items')).find((i) => i.id === item.id).category, 'outerwear');
+  assert.deepEqual(await api('GET', 'categories'), [{ name: 'ג׳קט', base: 'outerwear' }]);
+  const { guessType } = await import('../docs/js/constants.js');
+  assert.deepEqual(['ג׳קט', 'מכנס קצר', 'מכנס טרנינג', 'חולצה ארוכה דקה', 'כובע', 'משהו'].map(guessType), ['outerwear', 'bottom_short', 'bottom', 'top_long', 'accessory', '']);
+});
