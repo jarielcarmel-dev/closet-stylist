@@ -121,3 +121,17 @@ test('העדפה: מכנס קצר עם עליון ארוך, ואפשר לכבו�
   const score = (profile) => explain({ items, profile, request: { text: 'חברים' }, itemIds }).score;
   assert.equal(score({}) - score({ preferShortsLong: false }), 7);
 });
+
+test('טרנינג אף פעם לא עם מגפיים, מוקסינים או חגורה', () => {
+  const jog = { ...byId('demo-jeans-black'), id: 'jog', name: 'טרנינג שחור', formality: 2 };
+  const boots = { ...byId('demo-boots-brown'), id: 'boots', name: 'מגפיים', primaryColor: 'black', formality: 3 };
+  const all = [...items.filter((i) => i.category !== 'bottom'), jog, boots];
+  for (const text of ['חברים', 'דייט', 'חתונה', 'בחורף']) {
+    for (const look of recommend({ items: all, request: { text } }).looks) {
+      assert.ok(!['boots', 'demo-boots-brown', 'demo-loafer-black'].includes(look.slots.shoes) || look.slots.bottom !== 'jog', `${text}: ${look.items}`);
+      if (look.slots.bottom === 'jog') assert.equal(look.slots.accessory, null);
+    }
+  }
+  const shoes = alternatives({ items: all, itemIds: ['demo-tee-white', 'jog', 'demo-sneaker-white'], slot: 'shoes' });
+  assert.ok(!shoes.includes('boots'));
+});

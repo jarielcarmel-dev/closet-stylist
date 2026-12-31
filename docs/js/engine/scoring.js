@@ -175,6 +175,17 @@ export function hatScore(hat, look) {
   return others.every((i) => COLORS[i.primaryColor].hue === COLORS[hat.primaryColor].hue) ? 3 : -3;
 }
 
+// חוק קשיח: טרנינג ובגדי ספורט לא הולכים עם פריטים מוקפדים
+const SPORTY = /טרנינג|כדורסל|ספורט|ג['׳]וגר|פוטר|אימון/;
+const DRESSY_SHOES = /מגפ|מוקסין|אוקספורד|דרבי|עקב|אלגנט/;
+const label = (item) => `${item.name ?? ''} ${item.customCategory ?? ''}`;
+export function clashesWithSport({ top, under, bottom, outerwear, shoes, accessory }) {
+  if (!SPORTY.test(label(bottom))) return false;
+  if (shoes.formality >= 4 || DRESSY_SHOES.test(label(shoes))) return true;
+  if (accessory && /חגורה|חגורת/.test(label(accessory))) return true;
+  return [top, under, outerwear].some((item) => item && item.formality >= 4);
+}
+
 export const itemsOf = (look) => ['hat', 'outerwear', 'top', 'under', 'bottom', 'shoes', 'scarf', 'accessory'].map((s) => look[s]).filter(Boolean);
 
 export function scoreLook(look, brief, profile = {}, now = Date.now()) {
