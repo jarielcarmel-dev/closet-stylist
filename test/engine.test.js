@@ -115,3 +115,9 @@ test('כובע מוצע בכל בריף, בנוסף לחגורה', () => {
     assert.equal(explain({ items: all, request: { text }, itemIds: withHat.items }).slots.hat, 'hat');
   }
 });
+
+test('העדפה: מכנס קצר עם עליון ארוך, ואפשר לכבות', () => {
+  const itemIds = ['demo-sweat-gray', 'demo-shorts-navy', 'demo-sneaker-white'];
+  const score = (profile) => explain({ items, profile, request: { text: 'חברים' }, itemIds }).score;
+  assert.equal(score({}) - score({ preferShortsLong: false }), 7);
+});

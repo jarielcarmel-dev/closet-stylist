@@ -92,6 +92,14 @@ function fitScore({ top, bottom, outerwear }, profile) {
   return { score, text: `${text}.` };
 }
 
+// העדפה ולא חוק: מכנס קצר עם עליון ארוך, יותר מחולצה קצרה עם מכנס ארוך
+function lengthScore({ top, under, bottom, outerwear }, profile) {
+  if (profile.preferShortsLong === false) return 0;
+  const longTop = top.category === 'top_long' || Boolean(under) || Boolean(outerwear);
+  if (bottom.category === 'bottom_short') return longTop ? 7 : 0;
+  return longTop ? 0 : -3;
+}
+
 function weatherScore(look, brief) {
   const { top, under, bottom, outerwear, shoes, scarf } = look;
   const warmth = [top, under, outerwear, scarf].filter(Boolean).reduce((sum, i) => sum + warmthOf(i), 0);
@@ -104,7 +112,7 @@ function weatherScore(look, brief) {
   if (brief.felt < 16 && top.category === 'top_short' && !under) score -= 5;
   // סגנון חורפי אהוב: ארוכה דקה מתחת לקצרה. עדיף בצבעים שונים, כדי שהשרוולים ייראו
   if (under) score += under.primaryColor === top.primaryColor ? 5 : 8;
-  if (brief.felt < 18 && bottom.category === 'bottom_short') score -= 10;
+  if (brief.felt < 18 && bottom.category === 'bottom_short') score -= 4; // את ההתאמה למזג האוויר המשתמש עושה בעצמו
   if (brief.windy && outerwear?.fabricWeight === 'windproof') score += 6;
   if (brief.rain && outerwear?.fabricWeight === 'windproof') score += 5;
 
@@ -176,7 +184,7 @@ export function scoreLook(look, brief, profile = {}, now = Date.now()) {
   const formality = formalityScore(look, brief);
   if (look.hat) colors.text += ` ${look.hat.name} ${hatScore(look.hat, look) > 0 ? 'משתלב' : 'מתנגש קצת'} עם שאר הצבעים.`;
   return {
-    score: colors.score + fit.score + weather.score + formality.score + rotationScore(itemsOf(look), now),
+    score: lengthScore(look, profile) + colors.score + fit.score + weather.score + formality.score + rotationScore(itemsOf(look), now),
     explanation: { brief: formality.text, colors: colors.text, fit: fit.text, weather: weather.text },
   };
 }

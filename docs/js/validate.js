@@ -51,6 +51,7 @@ export function cleanProfile(input) {
   return {
     heightCm: height,
     build: input.build ? oneOf(input.build, BUILDS, 'מבנה גוף') : null,
+    preferShortsLong: input.preferShortsLong !== false, // ברירת המחדל: כן
     preferredFits: fits(input.preferredFits),
     avoidedFits: fits(input.avoidedFits),
     notes: String(input.notes ?? '').slice(0, 500),
