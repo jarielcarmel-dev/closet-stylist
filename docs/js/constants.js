@@ -1,6 +1,6 @@
 // הגדרות משותפות לשרת ולדפדפן
 // מוצג במסך "הארון", כדי לדעת איזו גרסה רצה בטלפון. לעדכן יחד עם CACHE ב-sw.js
-export const VERSION = 15;
+export const VERSION = 16;
 
 export const CATEGORIES = {
   top_short: 'חולצה קצרה',
@@ -32,6 +32,10 @@ export const COLORS = {
   navy: { he: 'כחול כהה', hex: '#243352', neutral: true, light: 2 },
   denim: { he: 'ג׳ינס', hex: '#4f6d93', neutral: true, light: 4 },
   olive: { he: 'ירוק זית', hex: '#6c6b42', neutral: true, light: 3 },
+  khaki: { he: 'חאקי', hex: '#a5966a', neutral: true, light: 6 },
+  sage: { he: 'ירוק מרווה', hex: '#9caf88', neutral: false, light: 6, hue: 'green' },
+  teal: { he: 'טורקיז כהה', hex: '#1f6f78', neutral: false, light: 3, hue: 'teal' },
+  lilac: { he: 'לילך', hex: '#b9a6d6', neutral: false, light: 7, hue: 'purple' },
   lightblue: { he: 'תכלת', hex: '#a9c4e0', neutral: false, light: 7, hue: 'blue' },
   blue: { he: 'כחול', hex: '#2f62b5', neutral: false, light: 4, hue: 'blue' },
   green: { he: 'ירוק', hex: '#2f6b4f', neutral: false, light: 3, hue: 'green' },

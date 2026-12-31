@@ -45,3 +45,11 @@ test('התאמות ממדריכי סטייל משפיעות על הניקוד', 
   assert.ok(pairingScore({ top: c('black'), bottom: c('navy') }).score < 0);
   assert.equal(pairingScore({ top: c('white'), bottom: c('orange') }).score, 0);
 });
+
+test('כל הצבעים בטבלת ההתאמות קיימים בפלטה', async () => {
+  const { PAIRS } = await import('../docs/js/engine/pairings.js');
+  const { COLORS } = await import('../docs/js/constants.js');
+  for (const [bottom, rule] of Object.entries(PAIRS)) {
+    for (const color of [bottom, ...rule.good, ...(rule.avoid ?? [])]) assert.ok(COLORS[color], color);
+  }
+});

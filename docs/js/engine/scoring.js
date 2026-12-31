@@ -19,7 +19,7 @@ const CLOSE = ['slim', 'tailored'];
 const CLASH = new Set(['pink|red', 'orange|red', 'green|red', 'orange|pink', 'purple|yellow', 'purple|orange', 'green|pink']);
 
 // שילובים בין שני צבעים בולטים שעובדים טוב
-const HARMONY = new Set(['blue|orange', 'blue|yellow', 'blue|pink', 'blue|red', 'blue|green', 'blue|purple', 'green|yellow', 'green|orange']);
+const HARMONY = new Set(['blue|orange', 'blue|yellow', 'blue|pink', 'blue|red', 'blue|green', 'blue|purple', 'green|purple', 'orange|teal', 'green|yellow', 'green|orange']);
 
 // ההעדפה: לגוון, בלי "הכל באותו צבע", ובלי שילוב שנראה מגוחך
 function colorScore({ top, bottom, outerwear, shoes, scarf, accessory }) {

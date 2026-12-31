@@ -20,11 +20,12 @@ const COLOR_WORDS = {
   gray: 'אפור|אפורה|אפורים|אפורות', charcoal: 'אפור כהה|פחם', black: 'שחור|שחורה|שחורים|שחורות',
   navy: 'כחול כהה|כחולה כהה|כחולים כהים|נייבי', denim: "ג'ינס כחול", olive: 'זית',
   lightblue: 'תכלת', blue: 'כחול|כחולה|כחולים|כחולות', green: 'ירוק|ירוקה|ירוקים|ירוקות',
+  khaki: 'חאקי', sage: 'מרווה|ירוק מרווה', teal: 'טורקיז|טורקיז כהה|פטרול', lilac: 'לילך|סגלגל',
   burgundy: 'בורדו', red: 'אדום|אדומה|אדומים|אדומות', rust: 'חמרה', orange: 'כתום|כתומה|כתומים|כתומות',
   mustard: 'חרדל|צהוב|צהובה|צהובים', pink: 'ורוד|ורודה|ורודים|ורודות', purple: 'סגול|סגולה|סגולים|סגולות',
 };
 // צבע כללי כולל גם את הגוונים שלו
-const SHADES = { blue: ['blue', 'navy', 'denim'], gray: ['gray', 'charcoal'], green: ['green', 'olive'] };
+const SHADES = { blue: ['blue', 'navy', 'denim'], gray: ['gray', 'charcoal'], green: ['green', 'olive', 'sage'], purple: ['purple', 'lilac'] };
 const clean = (text) => String(text).slice(0, 300).replace(/[׳’`]/g, "'").replace(/[״”“]/g, '"').replace(/[.,!?:;()\-]/g, ' ').replace(/\s+/g, ' ');
 
 // צבעים בקטע טקסט, מהארוך לקצר כדי ש"כחול כהה" לא ייתפס כ"כחול"
