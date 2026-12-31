@@ -22,6 +22,14 @@ async function route() {
   } catch (error) { toast(error.message); }
 }
 // עבודה בלי רשת (רק ב-https או localhost), ובקשה מהדפדפן לא למחוק את הנתונים
+// כפתור רענון קבוע: באפליקציה במסך הבית אין כפתור כזה של הדפדפן
+document.getElementById('refresh').addEventListener('click', async (e) => {
+  e.currentTarget.disabled = true;
+  // בודקים אם יש גרסה חדשה לפני הטעינה. בלי רשת פשוט טוענים מחדש
+  await navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {});
+  location.reload();
+});
+
 // עדכון אוטומטי: בודקים בכל חזרה לאפליקציה, ומרעננים כשלא באמצע טופס או צילום
 const sw = navigator.serviceWorker;
 if (sw) {
