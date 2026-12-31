@@ -116,7 +116,7 @@ export function recommend({ items, profile = {}, request = {}, rejected = [], co
     }
     return toResult(addAccessory(p.look, slots.accessory, brief, profile, now));
   });
-  const warnings = looks.length < 3 ? ['נמצאו פחות מ-3 שילובים. כדאי להוסיף פריטים או לשחרר פריטים מהכביסה.'] : [];
+  const warnings = looks.length < 3 ? ['נמצאו פחות מ-3 שילובים. כדאי להוסיף פריטים.'] : [];
   return { brief, looks, warnings };
 }
 

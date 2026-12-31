@@ -1,5 +1,5 @@
 // "שרת" מקומי: אותם נתיבים, רצים בתוך הדפדפן. storage מוחלף בבדיקות
-import { cleanItem, cleanProfile } from './validate.js';
+import { cleanItem, cleanProfile, cleanCategory } from './validate.js';
 import { recommend, explain, alternatives, comboKey } from './engine/recommend.js';
 import { readMessage } from './engine/chat.js';
 import { REJECT_REASONS } from './constants.js';
@@ -19,10 +19,11 @@ export function createApi({ storage, loadSeed }) {
   async function items() {
     let list = await storage.get('closet');
     if (!list) await storage.set('closet', (list = await loadSeed()));
-    return list;
+    return list.map((i) => (i.status === 'laundry' ? { ...i, status: 'available' } : i));
   }
   const profile = async () => (await storage.get('profile')) ?? { ...DEFAULT_PROFILE };
   const feedback = async () => (await storage.get('feedback')) ?? [];
+  const categories = async () => (await storage.get('categories')) ?? [];
   const saveItems = (list) => storage.set('closet', list);
   const find = (list, id) => {
     const index = list.findIndex((i) => i.id === id);
@@ -60,6 +61,21 @@ export function createApi({ storage, loadSeed }) {
         await saveItems(keep);
         return { removed: list.length - keep.length };
       }
+      case 'GET categories': return categories();
+      case 'POST categories': {
+        const category = cleanCategory(body);
+        const list = await categories();
+        const existing = list.find((c) => c.name === category.name);
+        if (existing) return existing;
+        await storage.set('categories', [...list, category]);
+        return category;
+      }
+      case 'DELETE categories': {
+        // הפריטים נשארים, וחוזרים לקטגוריה המובנית שלהם
+        await storage.set('categories', (await categories()).filter((c) => c.name !== body.name));
+        await saveItems((await items()).map((i) => (i.customCategory === body.name ? { ...i, customCategory: null } : i)));
+        return { ok: true };
+      }
       case 'GET profile': return profile();
       case 'PUT profile': {
         const clean = cleanProfile(body);
@@ -72,7 +88,7 @@ export function createApi({ storage, loadSeed }) {
       }
       case 'POST chat': {
         const request = body.request ?? {};
-        const read = readMessage({ message: body.message, items: await items(), look: body.look, only: request.only, notIds: request.notIds });
+        const read = readMessage({ message: body.message, items: await items(), categories: await categories(), look: body.look, only: request.only, notIds: request.notIds });
         return { ...read, request: { ...request, only: read.only, notIds: read.notIds } };
       }
       case 'POST explain': {
@@ -101,7 +117,7 @@ export function createApi({ storage, loadSeed }) {
         }
         return { ok: true };
       }
-      case 'GET backup': return { version: 1, items: await items(), profile: await profile(), feedback: await feedback() };
+      case 'GET backup': return { version: 1, items: await items(), categories: await categories(), profile: await profile(), feedback: await feedback() };
       case 'POST backup': {
         if (!Array.isArray(body.items)) throw new Error('זה לא קובץ גיבוי של הארון');
         // הכל נבדק לפני שמשהו נשמר
@@ -111,10 +127,13 @@ export function createApi({ storage, loadSeed }) {
           wearCount: count(raw.wearCount),
           lastWornAt: date(raw.lastWornAt),
         }));
+        const incomingCategories = (Array.isArray(body.categories) ? body.categories : []).map(cleanCategory);
         const newProfile = body.profile ? cleanProfile(body.profile) : null;
         const byId = new Map((await items()).map((i) => [i.id, i]));
         for (const item of incoming) byId.set(item.id, item);
         await saveItems([...byId.values()]);
+        const merged = new Map([...(await categories()), ...incomingCategories].map((c) => [c.name, c]));
+        await storage.set('categories', [...merged.values()]);
         if (newProfile) await storage.set('profile', newProfile);
         if (Array.isArray(body.feedback)) {
           await storage.set('feedback', body.feedback.map((f) => ({ ...f, itemIds: ids(f.itemIds) })));

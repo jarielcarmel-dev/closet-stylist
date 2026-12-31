@@ -1,4 +1,4 @@
-import { CATEGORIES, WEIGHTS, FITS, STATUSES, FORMALITY, COLORS } from '../constants.js';
+import { CATEGORIES, WEIGHTS, FITS, STATUSES, FORMALITY, COLORS, categoryName } from '../constants.js';
 import { capture } from '../camera.js';
 import { DEFAULT_HEM } from '../on-me.js';
 import { api, h, picture, select, field, toast, openDialog, dialog, readImage, guessColor } from '../ui.js';
@@ -7,13 +7,17 @@ const filters = { category: '', status: '', q: '' };
 
 export async function closetView(root) {
   let items = await api('GET', 'items');
+  let custom = await api('GET', 'categories');
+  // הרשימה לבחירה: המובנות, ואחריהן האישיות (עם קידומת כדי להבדיל)
+  const categoryOptions = () => ({ ...CATEGORIES, ...Object.fromEntries(custom.map((c) => [`custom:${c.name}`, c.name])) });
+  const valueOf = (item) => (item.customCategory ? `custom:${item.customCategory}` : item.category);
   const grid = h('div', { class: 'grid' });
   const count = h('p', { class: 'muted' });
   const refresh = async () => { items = await api('GET', 'items'); draw(); };
 
   function draw() {
     const shown = items.filter((i) =>
-      (!filters.category || i.category === filters.category)
+      (!filters.category || valueOf(i) === filters.category)
       && (filters.status ? i.status === filters.status : i.status !== 'archived')
       && i.name.includes(filters.q));
     count.textContent = `${shown.length} פריטים מוצגים`;
@@ -22,22 +26,27 @@ export async function closetView(root) {
   }
 
   function card(item) {
-    const laundry = item.status === 'laundry';
     const setStatus = async (status) => { await api('PUT', `items/${item.id}`, { status }); await refresh(); };
     return h('article', { class: `card ${item.status}` },
       h('button', { class: 'thumb', 'aria-label': `עריכת ${item.name}`, onclick: () => edit(item) }, picture(item)),
       h('h3', {}, item.name),
-      h('p', { class: 'muted small' }, `${CATEGORIES[item.category]} · ${COLORS[item.primaryColor].he} · נלבש ${item.wearCount} פעמים`),
+      h('p', { class: 'muted small' }, `${categoryName(item)} · ${COLORS[item.primaryColor].he} · נלבש ${item.wearCount} פעמים`),
       item.status !== 'available' && h('span', { class: 'badge' }, STATUSES[item.status]),
       h('div', { class: 'row' },
         item.status === 'archived'
           ? h('button', { class: 'ghost', onclick: () => setStatus('available') }, 'החזרה לארון')
-          : h('button', { class: 'ghost', onclick: () => setStatus(laundry ? 'available' : 'laundry') }, laundry ? 'חזר מהכביסה' : 'לכביסה'),
+          : null,
         h('button', { class: 'ghost', onclick: () => edit(item) }, 'עריכה')));
   }
 
   function edit(item = null) {
     const v = item ?? { category: 'top_short', primaryColor: 'white', fabricWeight: 'medium', fitOnBody: 'regular', formality: 2, status: 'available' };
+    const newCategory = h('div', { class: 'form span', hidden: true },
+      field('שם הקטגוריה החדשה', h('input', { name: 'newName', maxLength: 30, placeholder: 'למשל: כובע' })),
+      field('לאיזה סוג היא שייכת', select('newBase', CATEGORIES, 'accessory')));
+    // הסוג המובנה שמאחורי הבחירה, לפיו המנוע יודע איפה ללבוש את הפריט
+    const baseOf = (value) => (value === 'new' ? form.elements.newBase.value
+      : value.startsWith('custom:') ? custom.find((c) => `custom:${c.name}` === value)?.base : value);
     const file = (name) => h('input', { type: 'file', name, accept: 'image/*' });
     const submit = h('button', { class: 'primary', type: 'submit' }, 'שמירה');
 
@@ -50,7 +59,8 @@ export async function closetView(root) {
     const hemField = field('איפה הפריט נגמר (גרור עד שהקו על השוליים)', hem);
     const fileInput = file('onBody');
     const sync = () => {
-      const hasHem = form.elements.category.value in DEFAULT_HEM;
+      newCategory.hidden = form.elements.category.value !== 'new';
+      const hasHem = baseOf(form.elements.category.value) in DEFAULT_HEM;
       frame.hidden = !worn;
       hemField.hidden = !worn || !hasHem;
       line.hidden = !hasHem;
@@ -68,7 +78,8 @@ export async function closetView(root) {
     });
     const form = h('form', { class: 'form' },
       field('שם הפריט', h('input', { name: 'name', value: v.name ?? '', required: true, maxLength: 80 })),
-      field('קטגוריה', select('category', CATEGORIES, v.category)),
+      field('קטגוריה', select('category', { ...categoryOptions(), new: '+ קטגוריה חדשה…' }, valueOf(v))),
+      newCategory,
       field('צבע ראשי', select('primaryColor', COLORS, v.primaryColor)),
       field('צבע משני', select('secondaryColor', COLORS, v.secondaryColor, [['', 'ללא']])),
       field('משקל בד', select('fabricWeight', WEIGHTS, v.fabricWeight)),
@@ -90,6 +101,15 @@ export async function closetView(root) {
       try {
         const data = Object.fromEntries(new FormData(form));
         const { image } = data;
+        if (data.category === 'new') {
+          const created = await api('POST', 'categories', { name: data.newName, base: data.newBase });
+          custom = await api('GET', 'categories');
+          data.category = `custom:${created.name}`;
+        }
+        data.customCategory = data.category.startsWith('custom:') ? data.category.slice(7) : null;
+        data.category = baseOf(data.category);
+        delete data.newName;
+        delete data.newBase;
         delete data.image;
         delete data.onBody;
         data.imageUrl = image.size ? (await readImage(image)).dataUrl : item?.imageUrl ?? null;
@@ -98,7 +118,7 @@ export async function closetView(root) {
         await api(item ? 'PUT' : 'POST', item ? `items/${item.id}` : 'items', data);
         dialog().close();
         toast('נשמר');
-        await refresh();
+        await closetView(root);
       } catch (error) {
         toast(error.message);
         submit.disabled = false;
@@ -113,21 +133,32 @@ export async function closetView(root) {
         if (color) { form.elements.primaryColor.value = color; toast(`הצעתי צבע: ${COLORS[color].he}. כדאי לבדוק`); }
       } catch (error) { toast(error.message); }
     });
-    form.elements.category.addEventListener('change', () => { hem.value = DEFAULT_HEM[form.elements.category.value] ?? 0.52; sync(); });
+    for (const name of ['category', 'newBase']) {
+      form.elements[name].addEventListener('change', () => { hem.value = DEFAULT_HEM[baseOf(form.elements.category.value)] ?? 0.52; sync(); });
+    }
     openDialog(item ? 'עריכת פריט' : 'פריט חדש', form);
     sync();
   }
 
   const search = h('input', { type: 'search', placeholder: 'חיפוש לפי שם', value: filters.q, oninput: (e) => { filters.q = e.target.value; draw(); } });
-  const category = select('category', CATEGORIES, filters.category, [['', 'כל הקטגוריות']]);
-  const status = select('status', STATUSES, filters.status, [['', 'זמין + בכביסה']]);
+  const category = select('category', categoryOptions(), filters.category, [['', 'כל הקטגוריות']]);
+  const status = select('status', STATUSES, filters.status, [['', 'בארון']]);
   category.addEventListener('change', () => { filters.category = category.value; draw(); });
   status.addEventListener('change', () => { filters.status = status.value; draw(); });
+
+  const removeCategory = async (name) => {
+    if (!confirm(`להסיר את הקטגוריה "${name}"? הפריטים שבה יישארו בארון.`)) return;
+    await api('DELETE', 'categories', { name });
+    filters.category = '';
+    await closetView(root);
+  };
 
   root.replaceChildren(
     h('div', { class: 'page-head' }, h('h1', {}, 'הארון שלי'),
       h('button', { class: 'primary', onclick: () => edit() }, '+ פריט חדש')),
     h('div', { class: 'toolbar' }, search, category, status),
+    custom.length > 0 && h('div', { class: 'chips' }, h('span', { class: 'muted small' }, 'הקטגוריות שלי:'),
+      custom.map((c) => h('button', { class: 'chip', 'aria-label': `הסרת הקטגוריה ${c.name}`, onclick: () => removeCategory(c.name) }, `${c.name} ✕`))),
     count, grid,
     items.some((i) => i.id.startsWith('demo-')) && h('p', { class: 'demo-note' }, 'יש בארון פריטי דמה להתנסות. ',
       h('button', { class: 'link', onclick: async () => {

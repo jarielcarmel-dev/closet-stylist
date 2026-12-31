@@ -19,18 +19,27 @@ export function cleanItem(input) {
   return {
     name,
     category: oneOf(input.category, CATEGORIES, 'קטגוריה'),
+    customCategory: String(input.customCategory ?? '').trim().slice(0, 30) || null,
     primaryColor: oneOf(input.primaryColor, COLORS, 'צבע ראשי'),
     secondaryColor: input.secondaryColor ? oneOf(input.secondaryColor, COLORS, 'צבע משני') : null,
     fabricWeight: oneOf(input.fabricWeight, WEIGHTS, 'משקל בד'),
     fitOnBody: oneOf(input.fitOnBody, FITS, 'גזרה'),
     formality,
-    status: oneOf(input.status ?? 'available', STATUSES, 'סטטוס'),
+    // 'laundry' היה סטטוס בגרסה קודמת
+    status: oneOf(input.status === 'laundry' ? 'available' : input.status ?? 'available', STATUSES, 'סטטוס'),
     imageUrl: imageUrl(input.imageUrl),
     onBodyImageUrl: imageUrl(input.onBodyImageUrl),
     // היכן הפריט נגמר בצילום עליי, כחלק מגובה התמונה
     hemY: input.hemY === null || input.hemY === undefined || input.hemY === '' ? null
       : Math.min(0.95, Math.max(0.3, Number(input.hemY) || 0.52)),
   };
+}
+
+export function cleanCategory(input) {
+  const name = String(input?.name ?? '').trim().slice(0, 30);
+  if (!name) fail('חסר שם לקטגוריה');
+  if (Object.values(CATEGORIES).includes(name)) fail('קטגוריה בשם הזה כבר קיימת');
+  return { name, base: oneOf(input.base, CATEGORIES, 'סוג') };
 }
 
 export function cleanProfile(input) {

@@ -11,8 +11,6 @@ const EXAMPLES = [
 ];
 
 export async function briefView(root) {
-  const items = await api('GET', 'items');
-  const inLaundry = items.filter((i) => i.status === 'laundry');
   const text = h('textarea', { rows: 3, maxLength: 500, placeholder: 'לאן הולכים ואיך מזג האוויר?', value: state.request.text ?? '' });
   const temp = h('input', { type: 'number', min: -10, max: 45, placeholder: 'לא חובה', value: state.request.temperature ?? '' });
   const time = h('input', { type: 'time', value: state.request.time ?? '' });
@@ -23,9 +21,6 @@ export async function briefView(root) {
     h('div', { class: 'chips' }, EXAMPLES.map((ex) =>
       h('button', { type: 'button', class: 'chip', onclick: () => { text.value = ex; text.focus(); } }, ex))),
     h('details', {}, h('summary', {}, 'טמפרטורה ושעה (לא חובה)'), h('div', { class: 'row' }, field('טמפרטורה (°C)', temp), field('שעה', time))),
-    h('p', { class: 'muted small' }, inLaundry.length
-      ? `${inLaundry.length} פריטים בכביסה ולא ייכללו: ${inLaundry.map((i) => i.name).join(', ')}`
-      : 'אין כרגע פריטים בכביסה.'),
     submit);
 
   form.addEventListener('submit', async (e) => {

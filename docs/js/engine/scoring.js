@@ -96,6 +96,7 @@ function weatherScore(look, brief) {
   if (brief.felt >= 25 && bottom.fabricWeight === 'heavy') score -= 6;
   if (brief.felt >= 25 && shoes.fabricWeight === 'heavy') score -= 5;
   if (brief.felt < 16 && top.category === 'top_short') score -= 5;
+  if (brief.felt < 18 && bottom.category === 'bottom_short') score -= 10;
   if (brief.windy && outerwear?.fabricWeight === 'windproof') score += 6;
   if (brief.rain && outerwear?.fabricWeight === 'windproof') score += 5;
 

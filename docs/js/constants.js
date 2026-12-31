@@ -2,7 +2,8 @@
 export const CATEGORIES = {
   top_short: 'חולצה קצרה',
   top_long: 'חולצה ארוכה / סריג',
-  bottom: 'מכנסיים',
+  bottom: 'מכנס ארוך',
+  bottom_short: 'מכנס קצר',
   outerwear: 'שכבה עליונה',
   scarf: 'צעיף',
   shoes: 'נעליים',
@@ -13,7 +14,7 @@ export const FITS = {
   slim: 'צמודה (Slim)', regular: 'רגילה', relaxed: 'משוחררת', oversized: 'אוברסייז',
   cropped: 'קצרה (Cropped)', tailored: 'מחויטת',
 };
-export const STATUSES = { available: 'זמין', laundry: 'בכביסה', archived: 'בארכיון' };
+export const STATUSES = { available: 'זמין', archived: 'בארכיון' };
 export const FORMALITY = { 1: 'ביתי / ספורט', 2: 'יומיומי', 3: 'מוקפד-נינוח', 4: 'אלגנטי', 5: 'רשמי' };
 export const BUILDS = { slim: 'רזה', average: 'ממוצע', athletic: 'אתלטי', broad: 'רחב', heavy: 'מלא' };
 export const COLORS = {
@@ -42,7 +43,9 @@ export const COLORS = {
 export const SLOTS = {
   outerwear: 'שכבה עליונה', top: 'חולצה', bottom: 'מכנסיים', shoes: 'נעליים', scarf: 'צעיף', accessory: 'אקססורי',
 };
-export const slotOf = (category) => (category.startsWith('top_') ? 'top' : category);
+export const slotOf = (category) => (category.startsWith('top_') ? 'top' : category.startsWith('bottom') ? 'bottom' : category);
+// שם הקטגוריה להצגה: קטגוריה אישית אם יש, אחרת המובנית
+export const categoryName = (item) => item.customCategory || CATEGORIES[item.category];
 export const REJECT_REASONS = {
   too_hot: 'יהיה לי חם',
   too_cold: 'יהיה לי קר',

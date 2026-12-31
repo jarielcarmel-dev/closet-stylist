@@ -12,7 +12,7 @@ export async function deckView(root) {
   const profile = await api('GET', 'profile');
   let busy = false;
   const byId = (id) => items.find((i) => i.id === id);
-  // לוק שמכיל פריט שנמחק או עבר לכביסה כבר לא רלוונטי
+  // לוק שמכיל פריט שנמחק או עבר לארכיון כבר לא רלוונטי
   state.looks = state.looks.filter((l) => l.items.every((id) => byId(id) && (state.chosen === l.id || byId(id).status === 'available')));
   state.index = Math.min(state.index, Math.max(0, state.looks.length - 1));
 

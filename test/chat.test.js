@@ -42,3 +42,8 @@ test('שני פריטים נעולים עדיין נותנים כמה הצעות
   const only = { top: ['demo-tee-white'], bottom: ['demo-chino-orange'] };
   assert.ok(recommend({ items, request: { only } }).looks.length >= 3);
 });
+
+test('מכנס קצר מצמצם למכנסיים קצרים', () => {
+  assert.deepEqual(ask('בא לי מכנס קצר').only, { bottom: ['demo-shorts-navy'] });
+  assert.ok(ask('מכנס ארוך כחול').only.bottom.every((id) => byId(id).category === 'bottom'));
+});

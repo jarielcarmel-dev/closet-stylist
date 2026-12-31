@@ -7,7 +7,7 @@ const re = (stems) => new RegExp(`(?<![א-ת'])${PREFIX}(?:${stems})(?![א-ת'])
 // מילה -> משבצת. kind מצמצם לפי שם הפריט
 const NOUNS = [
   ['bottom', 'מכנס|מכנסים|מכנסיים|מכנסי'],
-  ['bottom', "ג'ינס", "ג'ינס"], ['bottom', 'ברמודה|שורטס|שורט', 'ברמודה|שורט'], ['bottom', 'דגמ"ח|דגמח', 'דגמ"ח'],
+  ['bottom', "ג'ינס", "ג'ינס"], ['bottom', 'ברמודה|שורטס|שורט'], ['bottom', 'דגמ"ח|דגמח', 'דגמ"ח'],
   ['top', 'חולצה|חולצת|חולצות'],
   ['top', 'טישרט|טי שירט', 'טישרט'], ['top', 'פולו', 'פולו'], ['top', 'סוודר|סריג', 'סוודר|סריג'], ['top', 'סווטשירט', 'סווטשירט'],
   ['shoes', 'נעל|נעליים|נעלים'], ['shoes', 'סניקרס|סניקרז', 'סניקרס'], ['shoes', 'מגפיים|מגפים|מגף', 'מגפ'], ['shoes', 'מוקסינים|מוקסין', 'מוקסינ'],
@@ -23,6 +23,8 @@ const COLOR_WORDS = {
   burgundy: 'בורדו', red: 'אדום|אדומה|אדומים|אדומות', rust: 'חמרה', orange: 'כתום|כתומה|כתומים|כתומות',
   mustard: 'חרדל|צהוב|צהובה|צהובים', pink: 'ורוד|ורודה|ורודים|ורודות', purple: 'סגול|סגולה|סגולים|סגולות',
 };
+// צבע כללי כולל גם את הגוונים שלו
+const SHADES = { blue: ['blue', 'navy', 'denim'], gray: ['gray', 'charcoal'], green: ['green', 'olive'] };
 const clean = (text) => String(text).slice(0, 300).replace(/[׳’`]/g, "'").replace(/[״”“]/g, '"').replace(/[.,!?:;()\-]/g, ' ').replace(/\s+/g, ' ');
 
 // צבעים בקטע טקסט, מהארוך לקצר כדי ש"כחול כהה" לא ייתפס כ"כחול"
@@ -36,13 +38,15 @@ function colorsIn(text) {
   return found;
 }
 
-function mentions(text) {
-  const all = NOUNS.flatMap(([slot, words, kind]) => [...text.matchAll(re(words))].map((m) => ({ slot, kind, at: m.index, end: m.index + m[0].length })))
+function mentions(text, categories) {
+  // גם קטגוריות אישיות מזוהות לפי שמן
+  const custom = categories.map((c) => [slotOf(c.base), c.name.replace(/[^א-תa-zA-Z0-9 ]/g, ''), null, c.name]).filter(([, words]) => words);
+  const all = [...NOUNS, ...custom].flatMap(([slot, words, kind, custom]) => [...text.matchAll(re(words))].map((m) => ({ slot, kind, custom, at: m.index, end: m.index + m[0].length })))
     .sort((a, b) => a.at - b.at);
   // "מכנסי ג'ינס" או "חולצת פולו" הם אזכור אחד
   return all.reduce((list, m) => {
     const prev = list.at(-1);
-    if (prev && prev.slot === m.slot && m.at - prev.end <= 2) { prev.end = m.end; prev.kind ??= m.kind; } else list.push({ ...m });
+    if (prev && prev.slot === m.slot && m.at - prev.end <= 2) { prev.end = Math.max(prev.end, m.end); prev.kind ??= m.kind; prev.custom ??= m.custom; } else list.push({ ...m });
     return list;
   }, []);
 }
@@ -51,7 +55,7 @@ function mentions(text) {
  * מחזיר את ההגבלות החדשות ותשובה בעברית.
  * only: { slot: [ids] } (מערך ריק = בלי המשבצת), notIds: פריטים לא להציע
  */
-export function readMessage({ message, items, look = {}, only = {}, notIds = [] }) {
+export function readMessage({ message, items, look = {}, only = {}, notIds = [], categories = [] }) {
   const text = clean(message);
   if (/(?<![א-ת])(נקי|נקה|אפס|תאפסי|מההתחלה|תשחררי|בטלי)(?![א-ת])/.test(text)) {
     return { only: {}, notIds: [], reply: 'ניקיתי את הבקשות. הנה הצעות חדשות.', changed: true };
@@ -60,7 +64,7 @@ export function readMessage({ message, items, look = {}, only = {}, notIds = [] 
   let skip = [...notIds];
   const done = [];
   const problems = [];
-  const found = mentions(text);
+  const found = mentions(text, categories);
 
   found.forEach((m, i) => {
     const before = text.slice(Math.max(0, m.at - 6), m.at);
@@ -72,27 +76,32 @@ export function readMessage({ message, items, look = {}, only = {}, notIds = [] 
       return;
     }
     const colors = colorsIn(segment);
+    // "מכנס קצר" או "ברמודה" מצמצמים למכנסיים קצרים, "מכנס ארוך" לארוכים
+    const word = text.slice(m.at, m.end);
+    const length = m.slot !== 'bottom' ? null
+      : /ברמודה|שורט/.test(word) || /^ *קצר/.test(segment) ? 'bottom_short'
+        : /^ *ארוך/.test(segment) ? 'bottom' : null;
     const other = /(?<![א-ת])(אחר|אחרת|אחרים|אחרות)(?![א-ת])/.test(segment);
     if (other && look[m.slot]) {
       skip = [...new Set([...skip, look[m.slot]])];
       delete next[m.slot];
-      if (!colors.length && !m.kind) { done.push(`${label}: אפשרות אחרת`); return; }
+      if (!colors.length && !m.kind && !m.custom && !length) { done.push(`${label}: אפשרות אחרת`); return; }
     }
-    if (!colors.length && !m.kind) {
+    if (!colors.length && !m.kind && !m.custom && !length) {
       if (!other) problems.push(`איזה ${label}? אפשר לכתוב צבע, למשל "${label} בצבע שחור"`);
       return;
     }
     const inSlot = items.filter((it) => slotOf(it.category) === m.slot && it.status !== 'archived');
     const matches = inSlot.filter((it) =>
       (!m.kind || new RegExp(m.kind).test(clean(it.name)))
-      && (!colors.length || colors.includes(it.primaryColor)));
+      && (!m.custom || it.customCategory === m.custom)
+      && (!length || it.category === length)
+      && (!colors.length || colors.some((c) => (SHADES[c] ?? [c]).includes(it.primaryColor))));
     const ready = matches.filter((it) => it.status === 'available');
     if (ready.length) {
       next[m.slot] = ready.map((it) => it.id);
       skip = skip.filter((id) => !next[m.slot].includes(id));
       done.push(ready.length === 1 ? ready[0].name : `${label}: ${ready.length} פריטים מתאימים`);
-    } else if (matches.length) {
-      problems.push(`${matches[0].name} בכביסה כרגע`);
     } else {
       const have = [...new Set(inSlot.filter((it) => it.status === 'available').map((it) => COLORS[it.primaryColor].he))];
       problems.push(`לא מצאתי בארון ${label} כזה${have.length ? `. יש בצבעים: ${have.join(', ')}` : ''}`);

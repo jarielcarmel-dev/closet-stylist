@@ -36,7 +36,27 @@ test('קובץ עם תמונה מקישור חיצוני נדחה ולא משנ�
 test('שמירות מקבילות לא דורסות זו את זו', async () => {
   const api = fresh();
   const [a, b] = await api('GET', 'items');
-  await Promise.all([api('PUT', `items/${a.id}`, { status: 'laundry' }), api('PUT', `items/${b.id}`, { status: 'laundry' })]);
+  await Promise.all([api('PUT', `items/${a.id}`, { status: 'archived' }), api('PUT', `items/${b.id}`, { status: 'archived' })]);
   const after = await api('GET', 'items');
-  assert.ok([a.id, b.id].every((id) => after.find((i) => i.id === id).status === 'laundry'));
+  assert.ok([a.id, b.id].every((id) => after.find((i) => i.id === id).status === 'archived'));
+});
+
+test('קטגוריה אישית: יצירה, שיוך, גיבוי והסרה', async () => {
+  const api = fresh();
+  await api('POST', 'categories', { name: 'כובע', base: 'accessory' });
+  const item = await api('POST', 'items', { name: 'כובע שחור', category: 'accessory', customCategory: 'כובע', primaryColor: 'black', fabricWeight: 'light', fitOnBody: 'regular', formality: 2 });
+  const chat = await api('POST', 'chat', { message: 'בא לי כובע', request: {} });
+  assert.deepEqual(chat.only, { accessory: [item.id] });
+  const other = fresh();
+  await other('POST', 'backup', await api('GET', 'backup'));
+  assert.deepEqual(await other('GET', 'categories'), [{ name: 'כובע', base: 'accessory' }]);
+  await api('DELETE', 'categories', { name: 'כובע' });
+  assert.equal((await api('GET', 'items')).find((i) => i.id === item.id).customCategory, null);
+});
+
+test('פריט ישן בסטטוס כביסה נחשב זמין', async () => {
+  const items = JSON.parse(seed).map((i) => ({ ...i, status: 'laundry' }));
+  const api = createApi({ storage: { get: async (k) => (k === 'closet' ? items : undefined), set: async () => {} }, loadSeed: async () => [] });
+  assert.ok((await api('GET', 'items')).every((i) => i.status === 'available'));
+  assert.ok((await api('POST', 'recommend', { request: {} })).looks.length >= 3);
 });

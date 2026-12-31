@@ -42,7 +42,7 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .6rem; margin-top: .8rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .9rem; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem; display: flex; flex-direction: column; gap: .35rem; text-align: start; }
-.card.laundry .thumb, .card.archived .thumb { opacity: .4; }
+.card.archived .thumb { opacity: .4; }
 .card h3 { font-size: .95rem; } .card p { margin: 0; }
 .card .row { margin-top: auto; } .card .row button { font-size: .85rem; padding: .3rem .6rem; }
 .thumb { display: block; width: 100%; aspect-ratio: 1; padding: .3rem; background: #faf8f4; border-radius: 12px; border: 0; }

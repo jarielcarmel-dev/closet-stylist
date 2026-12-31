@@ -27,7 +27,7 @@ export function figureSvg({ top, bottom, shoes, outerwear, scarf, accessory }, p
   if (bottom) {
     const hip = w(bottom, 31);
     const leg = w(bottom, 21);
-    const short = /ברמודה|שורט|קצר/.test(bottom.name ?? '');
+    const short = bottom.category === 'bottom_short' || /ברמודה|שורט|קצר/.test(bottom.name ?? '');
     const end = short ? 282 : 372;
     if (short) out += both(`<rect x="${100 - 22 * b}" y="270" width="15" height="104" fill="${SKIN}"/>`);
     out += shape(`M${100 - hip} 194 L${100 + hip} 194 L${100 + Math.max(hip, leg + 9)} ${end} L104 ${end} L100 232 L96 ${end} L${100 - Math.max(hip, leg + 9)} ${end} Z`, color(bottom));
