@@ -43,7 +43,7 @@ export function toast(message) {
 export const dialog = () => document.getElementById('dialog');
 export function openDialog(title, ...content) {
   const d = dialog();
-  d.replaceChildren(h('div', { class: 'dialog-head' }, h('h2', {}, title),
+  show(d, h('div', { class: 'dialog-head' }, h('h2', {}, title),
     h('button', { class: 'icon', type: 'button', 'aria-label': 'סגירה', onclick: () => d.close() }, '✕')), ...content);
   d.showModal();
 }
