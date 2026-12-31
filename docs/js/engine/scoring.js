@@ -140,9 +140,10 @@ function rotationScore(items, now) {
 }
 
 // חוק קשיח: חולצה או שכבה עליונה לא באותו צבע כמו המכנסיים
+// השכבה התחתונה פטורה: מותר שתהיה בצבע המכנסיים
 // גם גוון כמעט זהה נחשב אותו צבע, כששני הגוונים נמדדו מתמונות
-export const sameColorAsBottom = ({ top, under, bottom, outerwear }) =>
-  [top, under, outerwear].some((item) => item && (item.primaryColor === bottom.primaryColor
+export const sameColorAsBottom = ({ top, bottom, outerwear }) =>
+  [top, outerwear].some((item) => item && (item.primaryColor === bottom.primaryColor
     || (item.shadeHex && bottom.shadeHex && shadeGap(item, bottom) < 12)));
 
 // בהירות ועוצמה של הגוונים עצמם: ניגוד בין למעלה למטה, ולא שני גוונים עכורים או צעקניים יחד

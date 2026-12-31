@@ -93,9 +93,11 @@ test('בחורף: ארוכה דקה מתחת לקצרה, ובחום לא', () =>
   for (const look of layered) {
     assert.equal(all.find((i) => i.id === look.slots.top).category, 'top_short');
     assert.equal(look.slots.under, 'thin');
-    assert.notEqual(all.find((i) => i.id === look.slots.bottom).primaryColor, 'black');
   }
   assert.ok(recommend({ items: all, request: { text: 'יום חם' } }).looks.every((l) => !l.slots.under));
+  // שכבה תחתונה שחורה מותרת גם עם מכנסיים שחורים
+  const blackPants = alternatives({ items: all, request: { text: 'בחורף' }, itemIds: ['demo-tee-white', 'demo-jeans-black', 'demo-sneaker-white'], slot: 'under' });
+  assert.ok(blackPants.includes('thin'));
   // הסבר מחדש שומר על שתי החולצות
   const again = explain({ items: all, request: { text: 'בחורף' }, itemIds: layered[0].items });
   assert.deepEqual(again.slots.under, 'thin');
