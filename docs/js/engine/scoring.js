@@ -131,6 +131,10 @@ function rotationScore(items, now) {
   }, 0);
 }
 
+// חוק קשיח: חולצה או שכבה עליונה לא באותו צבע כמו המכנסיים
+export const sameColorAsBottom = ({ top, bottom, outerwear }) =>
+  [top, outerwear].some((item) => item && item.primaryColor === bottom.primaryColor);
+
 export const itemsOf = (look) => ['outerwear', 'top', 'bottom', 'shoes', 'scarf', 'accessory'].map((s) => look[s]).filter(Boolean);
 
 export function scoreLook(look, brief, profile = {}, now = Date.now()) {

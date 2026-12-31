@@ -73,3 +73,13 @@ test('חלופות מאותה משבצת בלבד', () => {
   const list = alternatives({ items, request: { text: 'עבודה' }, itemIds: look.items, slot: 'shoes' });
   assert.ok(list.length && list.every((id) => byId(id).category === 'shoes' && id !== look.slots.shoes));
 });
+
+test('חלק עליון אף פעם לא בצבע של המכנסיים', () => {
+  const clash = (look, slots) => slots.some((s) => look.slots[s] && byId(look.slots[s]).primaryColor === byId(look.slots.bottom).primaryColor);
+  for (const text of ['מסיבה', 'עבודה', 'קר וגשום', 'חתונה בערב', 'יום חם']) {
+    for (const look of run({ text }).looks) assert.ok(!clash(look, ['top', 'outerwear']), `${text}: ${look.items}`);
+  }
+  // גם בהחלפת פריט: ליד ג'ינס כחול לא מוצע ז'קט ג'ינס
+  const itemIds = ['demo-tee-white', 'demo-jeans-blue', 'demo-sneaker-white'];
+  assert.ok(!alternatives({ items, itemIds, slot: 'outerwear' }).includes('demo-jacket-denim'));
+});

@@ -1,7 +1,7 @@
 // מנוע ההמלצות: בונה צירופים מפריטים זמינים בלבד, מנקד ובוחר לוקים מגוונים
 import { slotOf } from '../constants.js';
 import { parseBrief } from './brief.js';
-import { scoreLook, itemsOf } from './scoring.js';
+import { scoreLook, itemsOf, sameColorAsBottom } from './scoring.js';
 
 const PER_SLOT = 10; // תקרה לכל משבצת, כדי שגם ארון גדול יחושב מהר
 
@@ -81,6 +81,7 @@ export function recommend({ items, profile = {}, request = {}, rejected = [], co
   const skip = new Set(rejected.map(comboKey));
   const candidates = [];
   for (const look of combos(slots, brief, only)) {
+    if (sameColorAsBottom(look)) continue;
     if (skip.has(comboKey(itemsOf(look).filter((i) => i.category !== 'accessory').map((i) => i.id)))) continue;
     candidates.push({ look, score: scoreLook(look, brief, profile, now).score });
   }
@@ -139,7 +140,7 @@ export function alternatives({ items, profile = {}, request = {}, itemIds, slot,
   const look = lookFromIds(items, itemIds);
   if (!look.top || !look.bottom || !look.shoes) return [];
   return usableItems(items, brief)
-    .filter((i) => slotOf(i.category) === slot && i.id !== look[slot]?.id)
+    .filter((i) => slotOf(i.category) === slot && i.id !== look[slot]?.id && !sameColorAsBottom({ ...look, [slot]: i }))
     .map((item) => ({ id: item.id, score: scoreLook({ ...look, [slot]: item }, brief, profile, now).score }))
     .sort((a, b) => b.score - a.score)
     .map((a) => a.id);
