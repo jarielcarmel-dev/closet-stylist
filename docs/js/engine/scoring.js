@@ -117,7 +117,6 @@ function weatherScore(look, brief) {
   if (brief.felt < 16 && top.category === 'top_short' && !under) score -= 5;
   // סגנון חורפי אהוב: ארוכה דקה מתחת לקצרה. עדיף בצבעים שונים, כדי שהשרוולים ייראו
   if (under) score += under.primaryColor === top.primaryColor ? 5 : 8;
-  if (brief.felt < 18 && bottom.category === 'bottom_short') score -= 4; // את ההתאמה למזג האוויר המשתמש עושה בעצמו
   if (brief.windy && outerwear?.fabricWeight === 'windproof') score += 6;
   if (brief.rain && outerwear?.fabricWeight === 'windproof') score += 5;
 
@@ -205,7 +204,10 @@ export const tooBold = ({ top, under, bottom, outerwear, hat, shoes, scarf }) =>
 export const poloWithOuter = ({ top, outerwear }) => Boolean(outerwear) && isPolo(top);
 
 // חוק קשיח לפי האירוע: ביציאה מוקפדת אין בגדי ספורט, ובפגישה עם לקוח ומעלה אין גם מכנס קצר
+// מתחת לטמפרטורה (המורגשת) הזאת לא מציעים מכנס קצר
+export const SHORTS_FROM = 18;
 export function wrongForOccasion(item, brief) {
+  if (brief.felt < SHORTS_FROM && item.category === 'bottom_short') return true;
   if (brief.formality >= 3 && (SPORTY.test(label(item)) || /סווטש|קפוצ/.test(label(item)))) return true;
   return brief.formality >= 3.5 && item.category === 'bottom_short';
 }

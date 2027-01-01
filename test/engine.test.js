@@ -207,3 +207,11 @@ test('בפגישה עם לקוח אין בגדי ספורט ואין מכנס ק
   assert.ok(recommend({ items: all, request: { text: 'כנס', only: { bottom: ['ball'] } } }).looks.every((l) => l.slots.bottom === 'ball'));
   assert.ok(recommend({ items: all, request: { text: 'ספורט' } }).looks.some((l) => ['ball', 'jog', 'demo-shorts-navy'].includes(l.slots.bottom)));
 });
+
+test('ב-15 מעלות אין מכנס קצר, ובחום יש', () => {
+  const shorts = (request) => recommend({ items, request }).looks.some((l) => byId(l.slots.bottom).category === 'bottom_short');
+  const balcony = 'ערב רגוע אצל חבר במרפסת';
+  assert.ok(!shorts({ text: balcony, auto: { temperature: 15, time: '20:00' } }));
+  assert.ok(shorts({ text: balcony, auto: { temperature: 26, time: '20:00' } }));
+  assert.ok(recommend({ items, request: { text: balcony, temperature: 15, only: { bottom: ['demo-shorts-navy'] } } }).looks.length);
+});
