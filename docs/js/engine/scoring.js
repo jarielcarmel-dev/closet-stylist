@@ -205,7 +205,7 @@ export const poloWithOuter = ({ top, outerwear }) => Boolean(outerwear) && isPol
 
 // חוק קשיח לפי האירוע: ביציאה מוקפדת אין בגדי ספורט, ובפגישה עם לקוח ומעלה אין גם מכנס קצר
 // מתחת לטמפרטורה (המורגשת) הזאת לא מציעים מכנס קצר
-export const SHORTS_FROM = 18;
+export const SHORTS_FROM = 20;
 export function wrongForOccasion(item, brief) {
   if (brief.felt < SHORTS_FROM && item.category === 'bottom_short') return true;
   if (brief.formality >= 3 && (SPORTY.test(label(item)) || /סווטש|קפוצ/.test(label(item)))) return true;
