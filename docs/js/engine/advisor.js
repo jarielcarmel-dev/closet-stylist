@@ -2,7 +2,7 @@
 import { COLORS, SLOTS, slotOfItem } from '../constants.js';
 import { recommend } from './recommend.js';
 import { parseBrief } from './brief.js';
-import { sameColorAsBottom, colorsWork, clashesWithSport, bootsWithoutCargo, tooBold, poloWithOuter } from './scoring.js';
+import { sameColorAsBottom, colorsWork, clashesWithSport, bootsWithoutCargo, tooBold, poloWithOuter, isSporty } from './scoring.js';
 import { breaksRules } from './rules.js';
 import { SHADES, harmony } from './shades.js';
 import { shadeOf, shadeGap, nearestColor } from './color.js';
@@ -147,7 +147,8 @@ export function suggest(slot, items, rules = [], limit = 5) {
     if (nearest < 18) continue; // כבר יש משהו כמעט זהה
     const mine = shadeOf(candidate);
     const { partners } = matchesFor(candidate, items, rules);
-    const good = partners.filter((p) => slotOfItem(p) !== 'shoes' && harmony(mine, shadeOf(p)) >= 1.5)
+    // בגדי ספורט לא נחשבים סיבה לקנות פריט
+    const good = partners.filter((p) => slotOfItem(p) !== 'shoes' && !isSporty(p) && harmony(mine, shadeOf(p)) >= 1.5)
       .sort((a, b) => harmony(mine, shadeOf(b)) - harmony(mine, shadeOf(a)));
     if (!good.length) continue;
     const strength = Math.hypot(mine.lab[1], mine.lab[2]);

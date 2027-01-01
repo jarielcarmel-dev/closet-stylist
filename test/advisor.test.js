@@ -33,3 +33,9 @@ test('המלצות קנייה בצבעים שאין, ופסק דין לפריט 
   assert.equal(intentOf('בא לי מכנס כתום'), null);
   assert.equal(intentOf('מה חסר לי?'), 'shop');
 });
+
+test('מכנס כדורסל לא נחשב סיבה לקנות גוון', async () => {
+  const { suggest } = await import('../docs/js/engine/advisor.js');
+  const ball = { ...byId('demo-shorts-navy'), id: 'ball', name: 'מכנס כדורסל', primaryColor: 'purple', shadeHex: '#47336f' };
+  for (const s of suggest('top', [...items, ball], [], 12)) assert.ok(!s.partners.includes('ball'), s.name);
+});

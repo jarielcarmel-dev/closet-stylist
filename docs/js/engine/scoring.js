@@ -186,6 +186,7 @@ export function hatScore(hat, look) {
 const SPORTY = /טרנינג|כדורסל|ספורט|ג['׳]וגר|פוטר|אימון/;
 const DRESSY_SHOES = /מגפ|מוקסין|אוקספורד|דרבי|עקב|אלגנט/;
 const label = (item) => `${item.name ?? ''} ${item.customCategory ?? ''}`;
+export const isSporty = (item) => SPORTY.test(label(item));
 export function clashesWithSport({ top, under, bottom, outerwear, shoes, accessory }) {
   if (!SPORTY.test(label(bottom))) return false;
   if (shoes.formality >= 4 || DRESSY_SHOES.test(label(shoes))) return true;
