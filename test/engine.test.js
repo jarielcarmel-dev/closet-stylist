@@ -167,7 +167,7 @@ test('פסים: מותר עם מכנסיים שחורים, ולא עם עוד ד
 
 test('פולו בלי ג׳קט ובלי מעיל, גם בקור, ועם ארוכה דקה מתחת', () => {
   const polo = { ...byId('demo-polo-navy'), id: 'polo', name: 'פולו', formality: 2 };
-  const thin = { ...byId('demo-shirt-blue'), id: 'thin', fitOnBody: 'slim', formality: 2, primaryColor: 'black' };
+  const thin = { ...byId('demo-shirt-blue'), id: 'thin', name: 'ארוכה דקה', fitOnBody: 'slim', formality: 2, primaryColor: 'black' };
   const all = [...items.filter((i) => i.category !== 'top_short'), polo, thin];
   for (const text of ['בחורף', 'חברים']) {
     const looks = recommend({ items: all, request: { text } }).looks.filter((l) => l.slots.top === 'polo');
@@ -186,4 +186,13 @@ test('טמפרטורה ושעה אוטומטיות, ומה שנאמר בבריף
   assert.equal(parseBrief({ text: 'חברים', temperature: 25, auto }).temperature, 25);
   const tomorrow = parseBrief({ text: 'מחר בבוקר', auto });
   assert.deepEqual([tomorrow.temperature, tomorrow.evening, tomorrow.rain], [22, false, false]);
+});
+
+test('סריג בלי "דקה" בשם אף פעם לא מתחת לחולצה קצרה', () => {
+  const knit = { ...byId('demo-shirt-blue'), id: 'knit', name: 'נאוטיקה', fabricWeight: 'light', fitOnBody: 'regular', formality: 2 };
+  const all = [...items, knit];
+  for (const text of ['בחורף', 'חברים בערב קריר']) {
+    assert.ok(recommend({ items: all, request: { text } }).looks.every((l) => l.slots.under !== 'knit'));
+  }
+  assert.ok(!alternatives({ items: all, request: { text: 'בחורף' }, itemIds: ['demo-tee-white', 'demo-jeans-blue', 'demo-sneaker-white'], slot: 'under' }).includes('knit'));
 });

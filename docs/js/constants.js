@@ -1,6 +1,6 @@
 // הגדרות משותפות לשרת ולדפדפן
 // מוצג במסך "הארון", כדי לדעת איזו גרסה רצה בטלפון. לעדכן יחד עם CACHE ב-sw.js
-export const VERSION = 30;
+export const VERSION = 31;
 
 export const CATEGORIES = {
   top_short: 'חולצה קצרה',
@@ -52,9 +52,8 @@ export const SLOTS = {
 };
 export const slotOf = (category) => (category.startsWith('top_') ? 'top' : category.startsWith('bottom') ? 'bottom' : category);
 // שם הקטגוריה להצגה: קטגוריה אישית אם יש, אחרת המובנית
-// שכבה: חולצה ארוכה דקה וצמודה-רגילה מתחת לחולצה קצרה. לא סווטשרט משוחרר ולא חולצה אלגנטית
-export const canBeUnder = (item) => item.category === 'top_long' && item.fabricWeight === 'light'
-  && ['slim', 'regular'].includes(item.fitOnBody) && item.formality <= 3;
+// שכבה תחתונה: רק חולצה ארוכה שכתוב בשמה או בקטגוריה שלה "דקה". סריג או סווטשרט הם תמיד השכבה העליונה
+export const canBeUnder = (item) => item.category === 'top_long' && /דקה/.test(`${item.name ?? ''} ${item.customCategory ?? ''}`);
 // בקטגוריה אישית מציגים גם את הסוג, כדי שלא יהיה מוסתר איך המנוע מתייחס לפריט
 export const categoryName = (item) => (item.customCategory ? `${item.customCategory} (${CATEGORIES[item.category]})` : CATEGORIES[item.category]);
 
