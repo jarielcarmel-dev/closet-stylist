@@ -1,9 +1,10 @@
 // מנוע ההמלצות: בונה צירופים מפריטים זמינים בלבד, מנקד ובוחר לוקים מגוונים
 import { slotOfItem, canBeUnder } from '../constants.js';
 import { parseBrief } from './brief.js';
-import { scoreLook, itemsOf, sameColorAsBottom, hatScore, clashesWithSport } from './scoring.js';
+import { scoreLook, itemsOf, sameColorAsBottom, hatScore, clashesWithSport, colorsWork } from './scoring.js';
 
 const PER_SLOT = 10; // תקרה לכל משבצת, כדי שגם ארון גדול יחושב מהר
+export const MAX_LOOKS = 40;
 
 export const comboKey = (ids) => [...ids].sort().join('+');
 
@@ -77,7 +78,7 @@ export function toResult({ look, score, explanation }) {
   };
 }
 
-export function recommend({ items, profile = {}, request = {}, rejected = [], count = 4, now = Date.now() }) {
+export function recommend({ items, profile = {}, request = {}, rejected = [], count = MAX_LOOKS, now = Date.now() }) {
   const brief = parseBrief(request);
   const excluded = [...(request.adjustments?.excludeIds ?? []), ...(request.notIds ?? [])];
   const slots = bySlot(usableItems(items, brief, excluded), brief);
@@ -103,19 +104,26 @@ export function recommend({ items, profile = {}, request = {}, rejected = [], co
   candidates.sort((a, b) => b.score - a.score);
 
   // בחירה חמדנית עם קנס על חזרה על פריטים, כדי שההצעות יהיו שונות זו מזו
-  const pool = candidates.slice(0, 1500);
+  // הנעליים והאקססוריז לא יוצרים לוק "חדש": מספיק ההרכב הטוב ביותר לכל צירוף בגדים.
+  // כשגם החולצה וגם המכנסיים נעולים, ההצעות נבדלות גם בנעליים
+  const pinned = only.top?.length === 1 && only.bottom?.length === 1;
+  const keyOf = ({ top, under, bottom, outerwear, shoes }) =>
+    [top.id, under?.id, bottom.id, outerwear?.id, pinned ? shoes.id : ''].join('|');
+  const best = new Map();
+  for (const c of candidates) if (!best.has(keyOf(c.look))) best.set(keyOf(c.look), c);
+  const all = [...best.values()];
+  // קודם כל מה שהצבעים שלו עובדים. אם אין לפחות 3 כאלה, משלימים מהשאר
+  const good = all.filter((c) => colorsWork(c.look));
+  const pool = (good.length >= 3 ? good : all).slice(0, 600);
   const picked = [];
   const used = {};
-  const wanted = Math.min(5, Math.max(3, count));
+  const wanted = Math.min(MAX_LOOKS, Math.max(3, count));
   while (picked.length < wanted) {
     let best = null;
     let bestValue = -Infinity;
     for (const c of pool) {
       const { top, bottom, shoes, outerwear } = c.look;
-      // כשגם החולצה וגם המכנסיים נעולים, ההצעות נבדלות בנעליים ובשכבה
-      const pinned = only.top?.length === 1 && only.bottom?.length === 1;
-      if (picked.some((p) => p.look.top.id === top.id && p.look.bottom.id === bottom.id
-        && (!pinned || (p.look.shoes.id === shoes.id && p.look.outerwear?.id === outerwear?.id)))) continue;
+      if (picked.includes(c)) continue;
       const penalty = 9 * (used[top.id] ?? 0) + 7 * (used[bottom.id] ?? 0) + 4 * (used[shoes.id] ?? 0)
         + 5 * (outerwear ? used[outerwear.id] ?? 0 : 0);
       if (c.score - penalty > bestValue) { best = c; bestValue = c.score - penalty; }

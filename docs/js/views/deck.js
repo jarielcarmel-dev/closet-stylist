@@ -197,7 +197,7 @@ export async function deckView(root) {
             render.type === 'image' ? h('img', { class: 'rendered', src: render.imageUrl, alt: 'הדמיית הלוק' })
               : mode === 'figure' ? figure(look) : mode === 'me' ? onMeView(slotItems()) : collage(look)),
           h('aside', {},
-            h('p', { class: 'muted' }, `לוק ${state.index + 1} מתוך ${state.looks.length}`),
+            h('p', { class: 'muted' }, `לוק ${state.index + 1} מתוך ${state.looks.length} · מהמתאים ביותר והלאה`),
             h('h2', {}, `${byId(look.slots.top).name} + ${byId(look.slots.bottom).name}`),
             [['התאמה לבריף', 'brief'], ['צבעים', 'colors'], ['איזון גזרות', 'fit'], ['מזג אוויר', 'weather']]
               .map(([title, key]) => h('div', { class: 'why' }, h('h3', {}, title), h('p', {}, look.explanation[key]))),
@@ -207,7 +207,7 @@ export async function deckView(root) {
               !state.chosen && h('button', { class: 'ghost', onclick: reject }, 'דחה')),
             h('details', {}, h('summary', {}, 'JSON'), h('pre', { dir: 'ltr' }, JSON.stringify(look, null, 2))))),
         h('button', { class: 'arrow', 'aria-label': 'הלוק הבא', onclick: () => go(1) }, '←')),
-      h('div', { class: 'dots' }, state.looks.map((l, i) => h('button', {
+      state.looks.length <= 8 && h('div', { class: 'dots' }, state.looks.map((l, i) => h('button', {
         class: i === state.index ? 'on' : '', 'aria-label': `לוק ${i + 1}`, onclick: () => { state.index = i; draw(); },
       }))),
       h('p', { class: 'muted small center' }, 'אפשר להחליק באצבע · מקלדת: ← לוק הבא · → קודם · Enter בחירה · X דחייה'));

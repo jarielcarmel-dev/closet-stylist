@@ -21,9 +21,9 @@ test('מילים דומות לא נתפסות בטעות', () => {
 });
 
 for (const text of ['מסיבה במרפסת, קריר', 'יום חם בפארק', 'פגישה עם לקוח, קר וגשום', 'חתונה בערב', '']) {
-  test(`3-5 לוקים תקינים: "${text}"`, () => {
+  test(`הרבה לוקים תקינים: "${text}"`, () => {
     const { looks } = run({ text });
-    assert.ok(looks.length >= 3 && looks.length <= 5);
+    assert.ok(looks.length > 5 && looks.length <= 40, `${looks.length}`);
     assert.equal(new Set(looks.map((l) => l.id)).size, looks.length);
     for (const look of looks) {
       for (const id of look.items) assert.equal(byId(id)?.status, 'available');

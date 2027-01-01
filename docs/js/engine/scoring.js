@@ -62,6 +62,9 @@ function colorScore({ top, under, bottom, outerwear, shoes, scarf, accessory }) 
   return { score, text: `${text}.` };
 }
 
+// לוק שהצבעים שלו לא עובדים לא נכנס לרשימה הארוכה
+export const colorsWork = (look) => colorScore(look).score >= 0;
+
 function fitScore({ top, bottom, outerwear }, profile) {
   const likesWide = profile.preferredFits?.some((f) => WIDE.includes(f));
   const wideTop = WIDE.includes(top.fitOnBody);
