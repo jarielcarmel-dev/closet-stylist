@@ -151,3 +151,15 @@ test('מגפיים שחורים רק עם דגמח', () => {
   assert.ok(!alternatives({ items: all, itemIds: ['demo-tee-white', 'demo-jeans-blue', 'demo-sneaker-white'], slot: 'shoes' }).includes('boots'));
   assert.ok(alternatives({ items: all, itemIds: ['demo-tee-white', 'cargo', 'demo-sneaker-white'], slot: 'shoes' }).includes('boots'));
 });
+
+test('פסים: מותר עם מכנסיים שחורים, ולא עם עוד דוגמה', async () => {
+  const striped = { ...byId('demo-tee-black'), id: 'striped', name: 'פסים' };
+  const printed = { ...byId('demo-cargo-olive'), id: 'printed', pattern: 'print' };
+  const all = [...items, striped, printed];
+  const ids = alternatives({ items: all, itemIds: ['demo-tee-white', 'demo-jeans-black', 'demo-sneaker-white'], slot: 'top' });
+  assert.ok(ids.includes('striped') && !ids.includes('demo-tee-black'));
+  assert.ok(!alternatives({ items: all, itemIds: ['striped', 'demo-jeans-blue', 'demo-sneaker-white'], slot: 'bottom' }).includes('printed'));
+  const { figureSvg } = await import('../docs/js/figure.js');
+  const svg = figureSvg({ top: striped, bottom: byId('demo-jeans-black'), shoes: byId('demo-sneaker-white') });
+  assert.ok(svg.includes('<pattern') && svg.includes('url(#p0)') && !svg.includes('undefined'));
+});

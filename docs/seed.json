@@ -15,7 +15,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-tee-black",
@@ -33,7 +34,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-polo-navy",
@@ -51,7 +53,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-shirt-linen",
@@ -69,7 +72,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-tee-rust",
@@ -87,7 +91,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-oxford-white",
@@ -105,7 +110,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-shirt-blue",
@@ -123,7 +129,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-knit-cream",
@@ -141,7 +148,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-sweat-gray",
@@ -159,7 +167,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-knit-burgundy",
@@ -177,7 +186,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-jeans-blue",
@@ -195,7 +205,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-jeans-black",
@@ -213,7 +224,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-chino-beige",
@@ -231,7 +243,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-trousers-charcoal",
@@ -249,7 +262,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-cargo-olive",
@@ -267,7 +281,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-chino-orange",
@@ -285,7 +300,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-shorts-navy",
@@ -303,7 +319,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-jacket-denim",
@@ -321,7 +338,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-bomber-olive",
@@ -339,7 +357,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-blazer-navy",
@@ -357,7 +376,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-wind-black",
@@ -375,7 +395,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-coat-camel",
@@ -393,7 +414,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-overshirt-brown",
@@ -411,7 +433,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-scarf-gray",
@@ -429,7 +452,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-scarf-light",
@@ -447,7 +471,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-sneaker-white",
@@ -465,7 +490,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-boots-brown",
@@ -483,7 +509,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-loafer-black",
@@ -501,7 +528,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-runner-gray",
@@ -519,7 +547,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-belt-brown",
@@ -537,7 +566,8 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   },
   {
     "id": "demo-belt-black",
@@ -555,6 +585,7 @@
     "onBodyImageUrl": null,
     "hemY": null,
     "customCategory": null,
-    "shadeHex": null
+    "shadeHex": null,
+    "pattern": null
   }
 ]

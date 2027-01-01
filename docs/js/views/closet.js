@@ -1,4 +1,4 @@
-import { CATEGORIES, WEIGHTS, FITS, STATUSES, FORMALITY, COLORS, categoryName, guessType, VERSION } from '../constants.js';
+import { CATEGORIES, WEIGHTS, FITS, STATUSES, FORMALITY, COLORS, categoryName, guessType, PATTERNS, patternOf, VERSION } from '../constants.js';
 import { nearestColor } from '../engine/color.js';
 import { capture } from '../camera.js';
 import { DEFAULT_HEM } from '../on-me.js';
@@ -94,6 +94,7 @@ export async function closetView(root) {
       field('קטגוריה', select('category', { ...categoryOptions(), new: '+ קטגוריה חדשה…' }, valueOf(v))),
       newCategory,
       field('צבע ראשי', select('primaryColor', COLORS, v.primaryColor)),
+      field('דוגמה', select('pattern', PATTERNS, patternOf(v))),
       field('צבע משני', select('secondaryColor', COLORS, v.secondaryColor, [['', 'ללא']])),
       field('משקל בד', select('fabricWeight', WEIGHTS, v.fabricWeight)),
       field('איך זה יושב עליך', select('fitOnBody', FITS, v.fitOnBody)),

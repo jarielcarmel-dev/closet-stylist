@@ -1,5 +1,5 @@
 // ניקוד לוק: מזג אוויר, רשמיות, צבעים, גזרות, העדפות ורוטציה. מחזיר גם הסברים בעברית
-import { COLORS } from '../constants.js';
+import { COLORS, isMixed, patternOf } from '../constants.js';
 import { shadeOf, shadeGap } from './color.js';
 import { pairingScore } from './pairings.js';
 
@@ -24,7 +24,7 @@ const HARMONY = new Set(['blue|orange', 'blue|yellow', 'blue|pink', 'blue|red', 
 // ההעדפה: לגוון, בלי "הכל באותו צבע", ובלי שילוב שנראה מגוחך
 function colorScore({ top, under, bottom, outerwear, shoes, scarf, accessory }) {
   const main = [outerwear, top, under, bottom, shoes, scarf].filter(Boolean);
-  const distinct = new Set(main.map((i) => i.primaryColor));
+  const distinct = new Set(main.map((i) => (isMixed(i) ? `mixed-${i.primaryColor}` : i.primaryColor)));
   const chroma = [...new Set(main.flatMap(hues))];
   const accent = main.find((i) => !COLORS[i.primaryColor].neutral);
   let score;
@@ -47,13 +47,18 @@ function colorScore({ top, under, bottom, outerwear, shoes, scarf, accessory }) 
     score = -10;
     text = 'יותר מדי צבעים בולטים יחד';
   }
-  const shade = shadeScore({ top, bottom, outerwear });
+  // בפריט עם פסים הגוון שנמדד הוא של אחד הפסים, ולכן לא משווים בהירות
+  const upper = outerwear ?? top;
+  const shade = isMixed(upper) || isMixed(bottom) ? { score: 0, text: null } : shadeScore({ top, bottom, outerwear });
   score += shade.score;
   if (shade.text) text += `. ${shade.text}`;
-  const pairing = pairingScore({ top, bottom, outerwear });
+  const pairing = isMixed(upper) || isMixed(bottom) ? { score: 0, text: null } : pairingScore({ top, bottom, outerwear });
   score += pairing.score;
   if (pairing.text) text += `. ${pairing.text}`;
-  if (top.primaryColor === bottom.primaryColor) score -= 8;
+  if (top.primaryColor === bottom.primaryColor && !isMixed(top) && !isMixed(bottom)) score -= 8;
+  // פסים או משבצות בצבעים ניטרליים מרגיעים לוק שיש בו צבע בולט
+  const mixed = main.find((i) => isMixed(i) && COLORS[i.primaryColor].neutral);
+  if (mixed && chroma.length) { score += 3; text += `. ה${mixed.name} מאזן את הצבע הבולט`; }
   if (accessory) {
     const [a, b] = [accessory.primaryColor, shoes.primaryColor];
     if (a === b) { score += 3; text += '. החגורה תואמת לנעליים'; }
@@ -154,7 +159,7 @@ function rotationScore(items, now) {
 // השכבה התחתונה פטורה: מותר שתהיה בצבע המכנסיים
 // גם גוון כמעט זהה נחשב אותו צבע, כששני הגוונים נמדדו מתמונות
 export const sameColorAsBottom = ({ top, bottom, outerwear }) =>
-  [top, outerwear].some((item) => item && (item.primaryColor === bottom.primaryColor
+  [top, outerwear].some((item) => item && !isMixed(item) && !isMixed(bottom) && (item.primaryColor === bottom.primaryColor
     || (item.shadeHex && bottom.shadeHex && shadeGap(item, bottom) < 12)));
 
 // בהירות ועוצמה של הגוונים עצמם: ניגוד בין למעלה למטה, ולא שני גוונים עכורים או צעקניים יחד
@@ -193,6 +198,10 @@ export function clashesWithSport({ top, under, bottom, outerwear, shoes, accesso
 export const bootsWithoutCargo = ({ shoes, bottom }) => /מגפ/.test(label(shoes))
   && ['black', 'charcoal'].includes(shoes.primaryColor)
   && !/דגמח/.test(label(bottom).replace(/["'׳״]/g, ''));
+
+// חוק קשיח: לא שני פריטים עם דוגמה באותו לוק
+export const twoPatterns = ({ top, under, bottom, outerwear, hat }) =>
+  [top, under, bottom, outerwear, hat].filter((item) => item && patternOf(item) !== 'solid').length > 1;
 
 export const itemsOf = (look) => ['hat', 'outerwear', 'top', 'under', 'bottom', 'shoes', 'scarf', 'accessory'].map((s) => look[s]).filter(Boolean);
 

@@ -1,6 +1,6 @@
 // הגדרות משותפות לשרת ולדפדפן
 // מוצג במסך "הארון", כדי לדעת איזו גרסה רצה בטלפון. לעדכן יחד עם CACHE ב-sw.js
-export const VERSION = 25;
+export const VERSION = 26;
 
 export const CATEGORIES = {
   top_short: 'חולצה קצרה',
@@ -73,6 +73,12 @@ export const guessType = (name) => GUESSES.find(([, pattern]) => pattern.test(na
 // כובע מקבל מקום משלו בלוק, ולא מתחרה בחגורה
 export const isHat = (item) => item.category === 'accessory' && /כובע|קסקט|ביני/.test(`${item.customCategory ?? ''} ${item.name ?? ''}`);
 export const slotOfItem = (item) => (isHat(item) ? 'hat' : slotOf(item.category));
+export const PATTERNS = { solid: 'חלק', stripes: 'פסים', checks: 'משבצות', print: 'הדפס' };
+// דוגמה שלא נבחרה מזוהה לפי שם הפריט
+export const patternOf = (item) => item.pattern
+  ?? (/פסים/.test(item.name ?? '') ? 'stripes' : /משבצ/.test(item.name ?? '') ? 'checks' : /הדפס|מודפס/.test(item.name ?? '') ? 'print' : 'solid');
+// פסים ומשבצות הם תערובת של צבעים, ולכן לא נחשבים "צבע אחד"
+export const isMixed = (item) => ['stripes', 'checks'].includes(patternOf(item));
 export const REJECT_REASONS = {
   too_hot: 'יהיה לי חם',
   too_cold: 'יהיה לי קר',
