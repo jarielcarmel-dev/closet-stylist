@@ -4,6 +4,8 @@ import { recommend } from './recommend.js';
 import { parseBrief } from './brief.js';
 import { sameColorAsBottom, colorsWork, clashesWithSport, bootsWithoutCargo, tooBold, poloWithOuter } from './scoring.js';
 import { breaksRules } from './rules.js';
+import { SHADES, harmony } from './shades.js';
+import { shadeOf, shadeGap, nearestColor } from './color.js';
 import { clean, re, colorsIn } from './chat.js';
 
 const NUMBERS = { אחד: 1, אחת: 1, שני: 2, שתי: 2, שניים: 2, שתיים: 2, שלושה: 3, שלוש: 3, ארבעה: 4, ארבע: 4, חמישה: 5, חמש: 5, שישה: 6, שש: 6, שבעה: 7, שבע: 7, שמונה: 8, תשעה: 9, עשרה: 10, עשר: 10 };
@@ -13,7 +15,7 @@ const num = (v) => NUMBERS[v] ?? Number(v);
 export function intentOf(message) {
   const t = clean(message);
   if (/(?<![א-ת])[והבלמשכ]{0,2}(נוסע|נסיעה|טיסה|טס|חופשה|אריזה|לארוז|תארזי|מזוודה|טרולי|תיק גב|ימים|לילות|סופש|סוף שבוע)(?![א-ת])/.test(t)) return 'trip';
-  if (/(?<![א-ת])[והבלמשכ]{0,2}(לקנות|קנייה|קניה|אקנה|חסר|חסרה|חסרים)(?![א-ת])/.test(t)) return 'shop';
+  if (/(?<![א-ת])[והבלמשכ]{0,2}(לקנות|קנייה|קניה|אקנה|חסר|חסרה|חסרים|גוון|גוונים|פלטה|ישלימו|להשלים)(?![א-ת])/.test(t)) return 'shop';
   return null;
 }
 
@@ -130,19 +132,32 @@ export function matchesFor(candidate, items, rules = []) {
   return { combos, partners: [...found.values()] };
 }
 
-const NEW_COLORS = ['white', 'cream', 'beige', 'camel', 'brown', 'gray', 'navy', 'olive', 'burgundy', 'rust', 'mustard', 'green', 'sage', 'teal', 'blue', 'lightblue', 'pink', 'lilac', 'red', 'orange', 'khaki'];
 const SHOP = { top: ['top_short', 'חולצה'], bottom: ['bottom', 'מכנס'], shoes: ['shoes', 'נעליים'], outerwear: ['outerwear', 'ג׳קט'] };
+// בנעליים רק גוונים שימושיים
+const SHOE_SHADES = ['לבן שבור', 'אבן', 'חול', 'קוניאק', 'שוקולד', 'טאופ'];
 
-export function suggest(slot, items, rules = [], limit = 4) {
-  const owned = items.filter((i) => i.status === 'available' && slotOfItem(i) === slot).map((i) => i.primaryColor);
-  // בנעליים צבעים חריגים אינם המלצה שימושית
-  const colors = slot === 'shoes' ? ['white', 'brown', 'camel', 'black', 'navy'] : NEW_COLORS;
-  return colors.filter((color) => !owned.includes(color)).map((color) => {
-    const candidate = { id: 'new', name: 'חדש', category: SHOP[slot][0], primaryColor: color, fitOnBody: 'relaxed', fabricWeight: 'medium', formality: 2, status: 'available', wearCount: 0 };
-    const { combos, partners } = matchesFor(candidate, items, rules);
-    // צבע בולט שעוד אין בארון שווה יותר: הוא שובר את הפלטה
-    return { color, he: COLORS[color].he, combos, bonus: COLORS[color].neutral ? 1 : 1.35, partners: partners.map((p) => p.id) };
-  }).filter((s) => s.combos).sort((a, b) => b.combos * b.bonus - a.combos * a.bonus).slice(0, limit);
+// גוונים שאין בארון, ולכל אחד הפריטים הקיימים שהוא משתלב איתם, לפי החוקים ולפי ההרמוניה
+export function suggest(slot, items, rules = [], limit = 5) {
+  const owned = items.filter((i) => i.status === 'available' && slotOfItem(i) === slot);
+  const scored = [];
+  for (const shade of SHADES) {
+    if (slot === 'shoes' && !SHOE_SHADES.includes(shade.name)) continue;
+    const candidate = { id: 'new', name: 'חדש', category: SHOP[slot][0], primaryColor: nearestColor(shade.hex), shadeHex: shade.hex, fitOnBody: 'relaxed', fabricWeight: 'medium', formality: 2, status: 'available', wearCount: 0 };
+    const nearest = Math.min(100, ...owned.map((i) => shadeGap(candidate, i)));
+    if (nearest < 18) continue; // כבר יש משהו כמעט זהה
+    const mine = shadeOf(candidate);
+    const { partners } = matchesFor(candidate, items, rules);
+    const good = partners.filter((p) => slotOfItem(p) !== 'shoes' && harmony(mine, shadeOf(p)) >= 1.5)
+      .sort((a, b) => harmony(mine, shadeOf(b)) - harmony(mine, shadeOf(a)));
+    if (!good.length) continue;
+    const strength = Math.hypot(mine.lab[1], mine.lab[2]);
+    // כמה פריטים משתלבים, ובונוס לגוון ששובר את הפלטה (שונה מהקיים ויש בו צבע)
+    const value = good.reduce((sum, p) => sum + harmony(mine, shadeOf(p)), 0) * (0.6 + Math.min(strength, 50) / 30 + Math.min(nearest, 60) / 200);
+    scored.push({ ...shade, value, partners: good.map((p) => p.id) });
+  }
+  // לכל היותר גוון אחד מכל משפחה, כדי שההצעות יהיו שונות זו מזו
+  const families = new Set();
+  return scored.sort((a, b) => b.value - a.value).filter((s) => !families.has(s.family) && families.add(s.family)).slice(0, limit);
 }
 
 export function shopping({ items, rules = [], message = '' }) {
@@ -163,10 +178,17 @@ export function shopping({ items, rules = [], message = '' }) {
     if (!by.shoes.some((s) => s.formality >= 4)) notes.push('אין זוג נעליים אלגנטי (רשמיות 4 ומעלה) לאירועים.');
     if (by.bottom.length * 2 < by.top.length) notes.push('יש הרבה יותר חולצות ממכנסיים.');
   }
-  const groups = (asked.length ? asked : ['top', 'bottom', 'shoes']).map((slot) => ({
-    title: `${SHOP[slot][1]} בצבע שעוד אין לך`,
-    options: suggest(slot, items, rules, asked.length ? 5 : 2).map((s) => ({ label: `${SHOP[slot][1]} ${s.he}`, detail: slot === 'shoes' ? 'משתלבות עם רוב צירופי החולצה והמכנס' : `${s.combos} צירופים`, color: s.color, ids: s.partners.slice(0, 6) })),
-  }));
+  const used = new Set();
+  const groups = (asked.length ? asked : ['top', 'bottom', 'outerwear', 'shoes']).map((slot) => {
+    const limit = asked.length ? 6 : 3;
+    // גוון שכבר הוצע בקטגוריה קודמת יורד לסוף, כדי שהתמונה הכוללת תהיה מגוונת
+    const ranked = suggest(slot, items, rules, 12).sort((a, b) => used.has(a.name) - used.has(b.name)).slice(0, limit);
+    for (const s of ranked) used.add(s.name);
+    return {
+      title: `${SHOP[slot][1]}: גוונים שישלימו את הארון`,
+      options: ranked.map((s) => ({ label: s.name, detail: `משתלב עם ${s.partners.length} פריטים`, hex: s.hex, ids: s.partners.slice(0, 6) })),
+    };
+  });
   return { type: 'shop', title: 'מה כדאי לקנות', notes: notes.filter(Boolean), groups };
 }
 

@@ -79,3 +79,13 @@ test('שוליים מטושטשים של בגד בהיר לא מוחקים או�
   assert.equal(mask[30 * width + 30], 0);
   assert.equal(mask[0], 1);
 });
+
+test('הרמוניה: ניגוד ומשלימים טובים, זוויות ביניים חזקות לא', async () => {
+  const { harmony, SHADES } = await import('../docs/js/engine/shades.js');
+  const { shadeOf } = await import('../docs/js/engine/color.js');
+  const s = (hex) => shadeOf({ primaryColor: 'black', shadeHex: hex });
+  assert.ok(harmony(s('#1d1d1f'), s('#f1ede4')) >= 1.5);
+  assert.ok(harmony(s('#2a4f9e'), s('#d99c7a')) >= 1.5);
+  assert.ok(harmony(s('#a33a32'), s('#2f8a3a')) < 1.5);
+  assert.equal(new Set(SHADES.map((x) => x.name)).size, SHADES.length);
+});

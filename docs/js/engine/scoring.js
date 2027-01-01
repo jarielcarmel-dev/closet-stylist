@@ -2,6 +2,7 @@
 import { COLORS, isMixed, patternOf, isPolo, isBold } from '../constants.js';
 import { shadeOf, shadeGap } from './color.js';
 import { pairingScore } from './pairings.js';
+import { harmony } from './shades.js';
 
 const WARMTH = {
   top_short: { light: 1, medium: 1.5, heavy: 2, windproof: 1.5 },
@@ -52,6 +53,8 @@ function colorScore({ top, under, bottom, outerwear, shoes, scarf, accessory }) 
   const shade = isMixed(upper) || isMixed(bottom) ? { score: 0, text: null } : shadeScore({ top, bottom, outerwear });
   score += shade.score;
   if (shade.text) text += `. ${shade.text}`;
+  // כששני הגוונים נמדדו מתמונות, מוסיפים את ההרמוניה ביניהם
+  if (!isMixed(upper) && !isMixed(bottom) && upper.shadeHex && bottom.shadeHex) score += 1.5 * harmony(shadeOf(upper), shadeOf(bottom));
   const pairing = isMixed(upper) || isMixed(bottom) ? { score: 0, text: null } : pairingScore({ top, bottom, outerwear });
   score += pairing.score;
   if (pairing.text) text += `. ${pairing.text}`;

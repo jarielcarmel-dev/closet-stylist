@@ -4,6 +4,7 @@ import { api, show, h, picture, select, field, toast, readImage, shadeFromCanvas
 
 const EXAMPLES = [
   'נוסע ל-4 ימים עם תיק גב, 5 לוקים, כנס אחד ושני ערבים, 18 מעלות',
+  'אילו גוונים ישלימו לי את הארון?',
   'מה חסר לי בארון?',
   'אני רוצה לקנות חולצה, מה כדאי?',
 ];
@@ -30,7 +31,7 @@ export async function advisorView(root) {
     }
     return h('article', { class: 'answer' }, h('h2', {}, a.title), a.notes.map((n) => h('p', { class: 'small' }, n)),
       a.groups.map((g) => h('div', {}, h('h3', {}, g.title), !g.options.length && h('p', { class: 'muted small' }, 'לא מצאתי אפשרות מתאימה.'),
-        g.options.map((o) => h('div', { class: 'option' }, o.label && h('p', {}, o.color && h('i', { class: 'swatch', style: `background:${COLORS[o.color].hex}` }), h('b', {}, o.label), ` · ${o.detail}`), thumbs(o.ids))))));
+        g.options.map((o) => h('div', { class: 'option' }, o.label && h('p', {}, (o.hex || o.color) && h('i', { class: 'swatch big-swatch', style: `background:${o.hex ?? COLORS[o.color].hex}` }), ' ', h('b', {}, o.label), ` · ${o.detail}`), thumbs(o.ids))))));
   }
 
   const log = h('div', { class: 'log' });

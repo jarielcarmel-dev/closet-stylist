@@ -27,8 +27,7 @@ test('המלצות קנייה בצבעים שאין, ופסק דין לפריט 
   const s = shopping({ items, message: 'איזו חולצה כדאי לי לקנות?' });
   assert.equal(s.groups.length, 1);
   assert.ok(s.groups[0].options.length);
-  const owned = new Set(items.filter((i) => i.category.startsWith('top') && i.status === 'available').map((i) => i.primaryColor));
-  for (const o of s.groups[0].options) assert.ok(!owned.has(o.color) && o.ids.every(byId));
+  for (const o of s.groups[0].options) assert.ok(/^#[0-9a-f]{6}$/.test(o.hex) && o.ids.length && o.ids.every(byId));
   const v = verdict({ id: 'new', name: 'x', category: 'bottom', primaryColor: 'black', fitOnBody: 'relaxed', fabricWeight: 'medium', formality: 2, status: 'available' }, items);
   assert.match(v.title, /כדאי|לוותר|לא לקנות|בסדר/);
   assert.equal(intentOf('בא לי מכנס כתום'), null);
