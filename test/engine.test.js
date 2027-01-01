@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { recommend, alternatives, explain } from '../docs/js/engine/recommend.js';
+import { hatScore } from '../docs/js/engine/scoring.js';
 import { parseBrief } from '../docs/js/engine/brief.js';
 
 const items = JSON.parse(readFileSync(new URL('../docs/seed.json', import.meta.url)));
@@ -109,7 +110,12 @@ test('כובע מוצע בכל בריף, בנוסף לחגורה', () => {
   const all = [...items, hat];
   for (const text of ['יום חם בפארק', 'בחורף', 'חתונה', 'ספורט']) {
     const { looks } = recommend({ items: all, request: { text } });
-    assert.ok(looks.every((l) => l.slots.hat === 'hat'), `${text}: ${looks.map((l) => l.slots.hat)}`);
+    // המובילים תמיד עם כובע. בהמשך הרשימה הוא חסר רק כשהוא מתנגש בצבעים
+    assert.ok(looks.slice(0, 3).every((l) => l.slots.hat === 'hat'), text);
+    for (const look of looks.filter((l) => !l.slots.hat)) {
+      const worn = Object.fromEntries(Object.entries(look.slots).map(([slot, id]) => [slot, all.find((i) => i.id === id)]));
+      assert.ok(hatScore(hat, worn) <= 0, `${text}: ${look.items}`);
+    }
     for (const look of looks) assert.ok(look.slots.accessory !== 'hat');
     const withHat = looks.find((l) => l.slots.hat);
     assert.equal(explain({ items: all, request: { text }, itemIds: withHat.items }).slots.hat, 'hat');
