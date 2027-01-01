@@ -35,7 +35,8 @@ for (const text of ['מסיבה במרפסת, קריר', 'יום חם בפארק
 }
 
 test('בקור יש שכבה עליונה, בחום אין', () => {
-  assert.ok(run({ text: '', temperature: 8 }).looks.every((l) => l.slots.outerwear));
+  // פולו הוא החריג: אף פעם בלי שכבה עליונה
+  assert.ok(run({ text: '', temperature: 8 }).looks.every((l) => (l.slots.top.includes('polo') ? !l.slots.outerwear : l.slots.outerwear)));
   assert.ok(run({ text: '', temperature: 31 }).looks.every((l) => !l.slots.outerwear && !l.slots.scarf));
 });
 
@@ -162,4 +163,17 @@ test('פסים: מותר עם מכנסיים שחורים, ולא עם עוד ד
   const { figureSvg } = await import('../docs/js/figure.js');
   const svg = figureSvg({ top: striped, bottom: byId('demo-jeans-black'), shoes: byId('demo-sneaker-white') });
   assert.ok(svg.includes('<pattern') && svg.includes('url(#p0)') && !svg.includes('undefined'));
+});
+
+test('פולו בלי ג׳קט ובלי מעיל, גם בקור, ועם ארוכה דקה מתחת', () => {
+  const polo = { ...byId('demo-polo-navy'), id: 'polo', name: 'פולו', formality: 2 };
+  const thin = { ...byId('demo-shirt-blue'), id: 'thin', fitOnBody: 'slim', formality: 2, primaryColor: 'black' };
+  const all = [...items.filter((i) => i.category !== 'top_short'), polo, thin];
+  for (const text of ['בחורף', 'חברים']) {
+    const looks = recommend({ items: all, request: { text } }).looks.filter((l) => l.slots.top === 'polo');
+    assert.ok(looks.length, text);
+    assert.ok(looks.every((l) => !l.slots.outerwear));
+    if (text === 'בחורף') assert.ok(looks.some((l) => l.slots.under === 'thin'));
+  }
+  assert.deepEqual(alternatives({ items: all, itemIds: ['polo', 'demo-jeans-blue', 'demo-sneaker-white'], slot: 'outerwear' }), []);
 });

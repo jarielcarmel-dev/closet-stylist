@@ -13,11 +13,12 @@ export function figureSvg({ hat, top, under, bottom, shoes, outerwear, scarf, ac
   const defs = [];
   const fill = (item) => {
     if (!isMixed(item)) return color(item);
-    const base = color(item);
+    // לא הגוון שנמדד: בפריט עם דוגמה הוא של אחד הפסים בלבד
+    const base = COLORS[item.primaryColor].hex;
     const line = color(item, 'secondaryColor') ?? COLORS[item.primaryColor === 'white' ? 'black' : 'white'].hex;
     const id = `p${defs.length}`;
-    const cross = patternOf(item) === 'checks' ? `<rect width="2" height="8" fill="${line}" opacity=".8"/>` : '';
-    defs.push(`<pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="${base}"/><rect width="8" height="2" fill="${line}"/>${cross}</pattern>`);
+    const cross = patternOf(item) === 'checks' ? `<rect width="8" height="2" fill="${line}" opacity=".8"/>` : '';
+    defs.push(`<pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="${base}"/><rect width="2" height="8" fill="${line}"/>${cross}</pattern>`);
     return `url(#${id})`;
   };
   const b = BUILD[profile.build] ?? 1;

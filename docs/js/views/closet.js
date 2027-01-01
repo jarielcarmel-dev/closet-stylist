@@ -131,6 +131,9 @@ export async function closetView(root) {
         data.shadeHex = picked ? shadeFromCanvas(picked.canvas) : item?.shadeHex ?? (data.imageUrl && await shadeFromUrl(data.imageUrl));
         data.onBodyImageUrl = worn;
         data.hemY = worn && data.category in DEFAULT_HEM ? hem.value : null;
+        // אם נבחר ידנית צבע אחר מזה שזוהה, הגוון הולך אחרי הבחירה
+        const changedByHand = item ? data.primaryColor !== item.primaryColor && !picked : data.shadeHex && nearestColor(data.shadeHex) !== data.primaryColor;
+        if (changedByHand && data.shadeHex) data.shadeHex = COLORS[data.primaryColor].hex;
         await api(item ? 'PUT' : 'POST', item ? `items/${item.id}` : 'items', data);
         dialog().close();
         toast('נשמר');

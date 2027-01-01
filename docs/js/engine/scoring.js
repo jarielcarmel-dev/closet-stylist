@@ -1,5 +1,5 @@
 // ניקוד לוק: מזג אוויר, רשמיות, צבעים, גזרות, העדפות ורוטציה. מחזיר גם הסברים בעברית
-import { COLORS, isMixed, patternOf } from '../constants.js';
+import { COLORS, isMixed, patternOf, isPolo } from '../constants.js';
 import { shadeOf, shadeGap } from './color.js';
 import { pairingScore } from './pairings.js';
 
@@ -202,6 +202,8 @@ export const bootsWithoutCargo = ({ shoes, bottom }) => /מגפ/.test(label(shoe
 // חוק קשיח: לא שני פריטים עם דוגמה באותו לוק
 export const twoPatterns = ({ top, under, bottom, outerwear, hat }) =>
   [top, under, bottom, outerwear, hat].filter((item) => item && patternOf(item) !== 'solid').length > 1;
+
+export const poloWithOuter = ({ top, outerwear }) => Boolean(outerwear) && isPolo(top);
 
 export const itemsOf = (look) => ['hat', 'outerwear', 'top', 'under', 'bottom', 'shoes', 'scarf', 'accessory'].map((s) => look[s]).filter(Boolean);
 

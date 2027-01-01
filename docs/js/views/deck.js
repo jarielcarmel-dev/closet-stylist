@@ -1,4 +1,4 @@
-import { canBeUnder, isHat, SLOTS, FORMALITY, REJECT_REASONS, slotOf } from '../constants.js';
+import { canBeUnder, isHat, isPolo, SLOTS, FORMALITY, REJECT_REASONS, slotOf } from '../constants.js';
 import { api, show, h, picture, toast, openDialog, dialog } from '../ui.js';
 import { state, saveState } from '../state.js';
 import { figureSvg } from '../figure.js';
@@ -97,7 +97,8 @@ export async function deckView(root) {
   };
 
   // מקום לשכבה תחתונה מוצג רק מתחת לחולצה קצרה, וכשיש חולצה מתאימה
-  const optionalSlot = (look, slot) => ['outerwear', 'scarf', 'accessory'].includes(slot)
+  const optionalSlot = (look, slot) => ['scarf', 'accessory'].includes(slot)
+    || (slot === 'outerwear' && !isPolo(byId(look.slots.top)))
     || (slot === 'hat' && items.some((i) => isHat(i) && i.status === 'available'))
     || (slot === 'under' && byId(look.slots.top).category === 'top_short' && items.some((i) => canBeUnder(i) && i.status === 'available'));
 
@@ -105,7 +106,7 @@ export async function deckView(root) {
     return h('div', { class: 'collage' }, Object.entries(SLOTS).map(([slot, label]) => {
       const item = byId(look.slots[slot]);
       const optional = optionalSlot(look, slot);
-      if ((slot === 'under' || slot === 'hat') && !item && !optional) return null;
+      if (['under', 'hat', 'outerwear'].includes(slot) && !item && !optional) return null;
       return h('div', { class: `piece ${slot} ${item ? '' : 'vacant'}` },
         item
           ? [picture(item),
