@@ -189,6 +189,11 @@ export function clashesWithSport({ top, under, bottom, outerwear, shoes, accesso
   return [top, under, outerwear].some((item) => item && item.formality >= 4);
 }
 
+// חוק אישי: מגפיים שחורים (או אפור כהה) רק עם מכנסיים שבשמם "דגמח"
+export const bootsWithoutCargo = ({ shoes, bottom }) => /מגפ/.test(label(shoes))
+  && ['black', 'charcoal'].includes(shoes.primaryColor)
+  && !/דגמח/.test(label(bottom).replace(/["'׳״]/g, ''));
+
 export const itemsOf = (look) => ['hat', 'outerwear', 'top', 'under', 'bottom', 'shoes', 'scarf', 'accessory'].map((s) => look[s]).filter(Boolean);
 
 export function scoreLook(look, brief, profile = {}, now = Date.now()) {

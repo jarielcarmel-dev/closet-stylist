@@ -110,12 +110,9 @@ test('כובע מוצע בכל בריף, בנוסף לחגורה', () => {
   const all = [...items, hat];
   for (const text of ['יום חם בפארק', 'בחורף', 'חתונה', 'ספורט']) {
     const { looks } = recommend({ items: all, request: { text } });
-    // המובילים תמיד עם כובע. בהמשך הרשימה הוא חסר רק כשהוא מתנגש בצבעים
-    assert.ok(looks.slice(0, 3).every((l) => l.slots.hat === 'hat'), text);
-    for (const look of looks.filter((l) => !l.slots.hat)) {
-      const worn = Object.fromEntries(Object.entries(look.slots).map(([slot, id]) => [slot, all.find((i) => i.id === id)]));
-      assert.ok(hatScore(hat, worn) <= 0, `${text}: ${look.items}`);
-    }
+    // כובע מופיע בחלק מהלוקים, לא בכולם
+    const count = looks.filter((l) => l.slots.hat === 'hat').length;
+    assert.ok(count > 0 && count < looks.length, `${text}: ${count}/${looks.length}`);
     for (const look of looks) assert.ok(look.slots.accessory !== 'hat');
     const withHat = looks.find((l) => l.slots.hat);
     assert.equal(explain({ items: all, request: { text }, itemIds: withHat.items }).slots.hat, 'hat');
@@ -140,4 +137,17 @@ test('טרנינג אף פעם לא עם מגפיים, מוקסינים או ח�
   }
   const shoes = alternatives({ items: all, itemIds: ['demo-tee-white', 'jog', 'demo-sneaker-white'], slot: 'shoes' });
   assert.ok(!shoes.includes('boots'));
+});
+
+test('מגפיים שחורים רק עם דגמח', () => {
+  const boots = { ...byId('demo-boots-brown'), id: 'boots', name: 'מגפיים', primaryColor: 'charcoal', formality: 3 };
+  const cargo = { ...byId('demo-cargo-olive'), id: 'cargo', name: 'דגמ״ח' };
+  const all = [...items, boots, cargo];
+  for (const text of ['חברים', 'דייט', 'בחורף']) {
+    for (const look of recommend({ items: all, request: { text } }).looks) {
+      if (look.slots.shoes === 'boots') assert.ok(['cargo', 'demo-cargo-olive'].includes(look.slots.bottom), `${text}: ${look.slots.bottom}`);
+    }
+  }
+  assert.ok(!alternatives({ items: all, itemIds: ['demo-tee-white', 'demo-jeans-blue', 'demo-sneaker-white'], slot: 'shoes' }).includes('boots'));
+  assert.ok(alternatives({ items: all, itemIds: ['demo-tee-white', 'cargo', 'demo-sneaker-white'], slot: 'shoes' }).includes('boots'));
 });

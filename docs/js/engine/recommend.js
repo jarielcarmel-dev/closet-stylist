@@ -1,7 +1,7 @@
 // מנוע ההמלצות: בונה צירופים מפריטים זמינים בלבד, מנקד ובוחר לוקים מגוונים
 import { slotOfItem, canBeUnder } from '../constants.js';
 import { parseBrief } from './brief.js';
-import { scoreLook, itemsOf, sameColorAsBottom, hatScore, clashesWithSport, colorsWork } from './scoring.js';
+import { scoreLook, itemsOf, sameColorAsBottom, hatScore, clashesWithSport, colorsWork, bootsWithoutCargo } from './scoring.js';
 
 const PER_SLOT = 10; // תקרה לכל משבצת, כדי שגם ארון גדול יחושב מהר
 export const MAX_LOOKS = 40;
@@ -57,12 +57,13 @@ function addAccessory(look, accessories, brief, profile, now) {
   return best;
 }
 
-// הכובע הכי מתאים ללוק. אם כולם מתנגשים, בלי כובע (אלא אם ביקשו אותו)
-function withHat(look, hats, used, forced) {
+// כובע הוא תוספת ולא חובה: הלוק הראשון שהוא מתאים לו, ואז כל שני. אם ביקשו אותו, תמיד
+function withHat(look, hats, used, forced, turn) {
   const ranked = hats.map((hat) => ({ hat, score: hatScore(hat, look), times: used.get(hat.id) ?? 0 }))
     .filter((h) => forced || h.score > 0)
     .sort((a, b) => b.score - a.score || a.times - b.times);
   if (!ranked.length) return look;
+  if (!forced && (turn.count += 1) % 2 === 0) return look;
   used.set(ranked[0].hat.id, ranked[0].times + 1);
   return { ...look, hat: ranked[0].hat };
 }
@@ -95,11 +96,9 @@ export function recommend({ items, profile = {}, request = {}, rejected = [], co
   const skip = new Set(rejected.map(comboKey));
   const candidates = [];
   for (const look of combos(slots, brief, only)) {
-    if (sameColorAsBottom(look) || clashesWithSport(look)) continue;
+    if (sameColorAsBottom(look) || clashesWithSport(look) || bootsWithoutCargo(look)) continue;
     if (skip.has(comboKey(itemsOf(look).filter((i) => i.category !== 'accessory').map((i) => i.id)))) continue;
-    // כשיש כובע, לוקים שהוא משתלב בהם עולים בדירוג, כדי שאפשר יהיה להציע אותו בכל בריף
-    const hatBonus = slots.hat.length ? 4 * Math.max(...slots.hat.map((hat) => hatScore(hat, look))) : 0;
-    candidates.push({ look, score: scoreLook(look, brief, profile, now).score + hatBonus });
+    candidates.push({ look, score: scoreLook(look, brief, profile, now).score });
   }
   candidates.sort((a, b) => b.score - a.score);
 
@@ -134,8 +133,9 @@ export function recommend({ items, profile = {}, request = {}, rejected = [], co
   }
 
   const hatsWorn = new Map();
+  const turn = { count: 0 };
   const looks = picked.map((p) => {
-    let look = withHat(p.look, slots.hat, hatsWorn, Boolean(only.hat?.length));
+    let look = withHat(p.look, slots.hat, hatsWorn, Boolean(only.hat?.length), turn);
     if (only.accessory?.length && slots.accessory.length) look = { ...look, accessory: slots.accessory[0] };
     else look = addAccessory(look, slots.accessory, brief, profile, now).look;
     if (clashesWithSport(look)) look = { ...look, accessory: null };
@@ -173,7 +173,7 @@ export function alternatives({ items, profile = {}, request = {}, itemIds, slot,
   return usableItems(items, brief)
     .filter((i) => (slot === 'under' ? canBeUnder(i) && look.top.category === 'top_short' : slotOfItem(i) === slot)
       && (slot !== 'top' || !look.under || i.category === 'top_short')
-      && i.id !== look[slot]?.id && i.id !== look.top.id && !sameColorAsBottom({ ...look, [slot]: i }) && !clashesWithSport({ ...look, [slot]: i }))
+      && i.id !== look[slot]?.id && i.id !== look.top.id && !sameColorAsBottom({ ...look, [slot]: i }) && !clashesWithSport({ ...look, [slot]: i }) && !bootsWithoutCargo({ ...look, [slot]: i }))
     .map((item) => ({ id: item.id, score: scoreLook({ ...look, [slot]: item }, brief, profile, now).score }))
     .sort((a, b) => b.score - a.score)
     .map((a) => a.id);
