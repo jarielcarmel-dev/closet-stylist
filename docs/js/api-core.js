@@ -2,6 +2,7 @@
 import { cleanItem, cleanProfile, cleanCategory } from './validate.js';
 import { recommend, explain, alternatives, comboKey } from './engine/recommend.js';
 import { readMessage } from './engine/chat.js';
+import { advise, verdict, intentOf } from './engine/advisor.js';
 import { isRemark, readRule, readBold, describe } from './engine/rules.js';
 import { REJECT_REASONS } from './constants.js';
 
@@ -102,6 +103,15 @@ export function createApi({ storage, loadSeed, seedStorage = storage }) {
         return { ok: true };
       }
       case 'GET notes': return notes();
+      case 'POST advise': {
+        const message = String(body.message ?? '').slice(0, 400);
+        const answer = advise({ ...(await context()), rules: await rules(), message });
+        return answer ?? { type: 'text', text: 'אני יודעת לעזור באריזה לנסיעה ("נוסע ל-3 ימים עם תיק גב"), ובקניות ("מה חסר לי?", "איזו חולצה לקנות?"). בקשות ללוקים כותבים במסך הלוקים.' };
+      }
+      case 'POST verdict': {
+        const item = cleanItem({ ...body, name: 'פריט מהחנות', fabricWeight: 'medium', fitOnBody: 'relaxed', formality: 2 });
+        return verdict({ ...item, id: 'new', wearCount: 0 }, await items(), await rules());
+      }
       case 'POST chat': {
         const request = body.request ?? {};
         const message = String(body.message ?? '').slice(0, 300);
@@ -119,6 +129,8 @@ export function createApi({ storage, loadSeed, seedStorage = storage }) {
           await saveItems(list);
           return { reply: `למדתי: ${bold.items.map((i) => i.name).join(', ')} ${bold.value ? 'בולט. לא אציע יותר מפריט בולט אחד בלוק' : 'לא בולט'}.`, changed: true, request };
         }
+        // נסיעה וקניות שייכות ללשונית "יועצת"
+        if (intentOf(message)) return { reply: 'את זה כותבים בלשונית "יועצת", שם אקבל תשובה מלאה.', changed: false, request };
         if (isRemark(message)) {
           const rule = readRule(message, list);
           if (!rule) return keepNote();

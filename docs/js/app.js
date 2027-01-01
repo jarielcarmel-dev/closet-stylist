@@ -4,8 +4,9 @@ import { briefView } from './views/brief.js';
 import { deckView } from './views/deck.js';
 import { closetView } from './views/closet.js';
 import { profileView } from './views/profile.js';
+import { advisorView } from './views/advisor.js';
 
-const routes = { brief: briefView, deck: deckView, closet: closetView, profile: profileView };
+const routes = { brief: briefView, deck: deckView, advisor: advisorView, closet: closetView, profile: profileView };
 const main = document.getElementById('view');
 let cleanup;
 
