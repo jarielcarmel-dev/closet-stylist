@@ -1,11 +1,11 @@
 import { canBeUnder, isHat, isPolo, SLOTS, FORMALITY, REJECT_REASONS, slotOf } from '../constants.js';
 import { api, show, h, picture, toast, openDialog, dialog } from '../ui.js';
 import { state, saveState } from '../state.js';
-import { figureSvg } from '../figure.js';
+import { lookbook } from '../lookbook.js';
 import { onMeView } from '../on-me.js';
 import { render as renderLook } from '../renderer.js';
 
-let mode = 'figure';
+let mode = 'look';
 
 export async function deckView(root) {
   let items = await api('GET', 'items');
@@ -116,12 +116,10 @@ export async function deckView(root) {
     }));
   }
 
-  // הדמות, ומתחתיה הפריטים להחלפה
-  function figure(look) {
+  // תמונות הפריטים כלוק, ומתחתיהן הפריטים להחלפה
+  function styled(look) {
     const chosenItems = Object.fromEntries(Object.entries(look.slots).map(([slot, id]) => [slot, byId(id)]));
-    const art = h('div', { class: 'figure' });
-    art.innerHTML = figureSvg(chosenItems, profile); // SVG שנבנה מקודי צבע וגזרה בלבד, בלי טקסט חופשי
-    return h('div', {}, art, h('div', { class: 'strip' }, Object.entries(SLOTS).map(([slot, label]) => {
+    return h('div', {}, lookbook(chosenItems), h('div', { class: 'strip' }, Object.entries(SLOTS).map(([slot, label]) => {
       const item = chosenItems[slot];
       if (!item && (state.chosen || !optionalSlot(look, slot))) return null;
       return h('button', { class: `mini ${item ? '' : 'vacant'}`, disabled: Boolean(state.chosen), onclick: () => swap(slot),
@@ -206,10 +204,10 @@ export async function deckView(root) {
         h('button', { class: 'arrow', 'aria-label': 'הלוק הקודם', onclick: () => go(-1) }, '→'),
         h('section', { class: `look ${chosen ? 'chosen' : ''}` },
           h('div', { class: 'stage' },
-            h('div', { class: 'tabs' }, [['figure', 'על דמות'], ['me', 'עליי'], ['pieces', 'הפריטים']].map(([key, label]) =>
+            h('div', { class: 'tabs' }, [['look', 'הלוק'], ['me', 'עליי'], ['pieces', 'הפריטים']].map(([key, label]) =>
               h('button', { class: mode === key ? 'on' : '', onclick: () => { mode = key; draw(); } }, label))),
             render.type === 'image' ? h('img', { class: 'rendered', src: render.imageUrl, alt: 'הדמיית הלוק' })
-              : mode === 'figure' ? figure(look) : mode === 'me' ? onMeView(slotItems()) : collage(look)),
+              : mode === 'look' ? styled(look) : mode === 'me' ? onMeView(slotItems()) : collage(look)),
           h('aside', {},
             h('p', { class: 'muted' }, `לוק ${state.index + 1} מתוך ${state.looks.length} · מהמתאים ביותר והלאה`),
             h('h2', {}, `${byId(look.slots.top).name} + ${byId(look.slots.bottom).name}`),

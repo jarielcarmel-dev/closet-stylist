@@ -53,3 +53,29 @@ test('כל הצבעים בטבלת ההתאמות קיימים בפלטה', asyn
     for (const color of [bottom, ...rule.good, ...(rule.avoid ?? [])]) assert.ok(COLORS[color], color);
   }
 });
+
+test('מסכת הרקע מפרידה בין הבגד לרקע, והפריסה כוללת רק את מה שבלוק', async () => {
+  const { backgroundMask } = await import('../docs/js/engine/color.js');
+  const image = photo([62, 68, 40]);
+  const mask = backgroundMask(image);
+  assert.equal(mask[0], 1);
+  assert.equal(mask[50 * 100 + 50], 0);
+  const { layout } = await import('../docs/js/lookbook.js');
+  assert.deepEqual(layout({ top: { category: 'top_short' }, bottom: { category: 'bottom' }, shoes: {}, outerwear: null }).map((p) => p.slot), ['top', 'bottom', 'shoes']);
+});
+
+test('שוליים מטושטשים של בגד בהיר לא מוחקים אותו', async () => {
+  const { backgroundMask } = await import('../docs/js/engine/color.js');
+  // מעבר הדרגתי בצעדים קטנים מלבן לשמנת, כמו אחרי דחיסה
+  const width = 60;
+  const data = new Uint8ClampedArray(width * width * 4);
+  for (let y = 0; y < width; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const depth = Math.max(0, Math.min(1, (Math.min(x, y, width - 1 - x, width - 1 - y) - 8) / 10));
+      data.set([250 - depth * 23, 250 - depth * 36, 249 - depth * 60, 255], (y * width + x) * 4);
+    }
+  }
+  const mask = backgroundMask({ data, width, height: width });
+  assert.equal(mask[30 * width + 30], 0);
+  assert.equal(mask[0], 1);
+});

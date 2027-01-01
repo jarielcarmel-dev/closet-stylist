@@ -27,19 +27,22 @@ export function nearestColor(hex) {
   return Object.entries(COLORS).map(([key, c]) => [key, distance(lab, labOfRgb(rgbOfHex(c.hex)))]).sort((a, b) => a[1] - b[1])[0][0];
 }
 
-/**
- * מקבל פיקסלים (RGBA). מוריד את הרקע, שמתחיל בשולי התמונה, ומחזיר את הגוון הנפוץ במה שנשאר.
- * קפלים וצללים מזיזים בעיקר את הבהירות, לכן לוקחים את האמצע של הקבוצה הגדולה ולא ממוצע של הכל
- */
-export function analyzeShade({ data, width, height }) {
+const labPixels = (data, size) => Array.from({ length: size }, (_, i) => labOfRgb([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]));
+
+/** 1 לכל פיקסל שהוא רקע: מתחיל בשולי התמונה ומתפשט לפיקסלים דומים */
+export function backgroundMask({ data, width, height }, lab = labPixels(data, width * height)) {
   const size = width * height;
-  const lab = Array.from({ length: size }, (_, i) => labOfRgb([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]));
   const background = new Uint8Array(size);
   const stack = [];
+  // צבע הרקע: החציון של פיקסלי השוליים. בלי ההשוואה אליו, שוליים מטושטשים "מוליכים" את הרקע לתוך בגד בהיר
+  const edge = [];
+  for (let x = 0; x < width; x += 1) edge.push(x, size - 1 - x);
+  for (let y = 0; y < height; y += 1) edge.push(y * width, y * width + width - 1);
+  const reference = [0, 1, 2].map((k) => edge.map((i) => lab[i][k]).sort((a, b) => a - b)[Math.floor(edge.length / 2)]);
   const visit = (i, from) => {
     if (background[i]) return;
     // רקע: שקוף, או דומה לפיקסל השכן שכבר זוהה כרקע
-    if (data[i * 4 + 3] >= 128 && from !== null && distance(lab[i], lab[from]) > 6) return;
+    if (data[i * 4 + 3] >= 128 && from !== null && (distance(lab[i], lab[from]) > 6 || distance(lab[i], reference) > 10)) return;
     background[i] = 1;
     stack.push(i);
   };
@@ -53,6 +56,18 @@ export function analyzeShade({ data, width, height }) {
     if (i >= width) visit(i - width, i);
     if (i < size - width) visit(i + width, i);
   }
+
+  return background;
+}
+
+/**
+ * מקבל פיקסלים (RGBA). מוריד את הרקע, שמתחיל בשולי התמונה, ומחזיר את הגוון הנפוץ במה שנשאר.
+ * קפלים וצללים מזיזים בעיקר את הבהירות, לכן לוקחים את האמצע של הקבוצה הגדולה ולא ממוצע של הכל
+ */
+export function analyzeShade({ data, width, height }) {
+  const size = width * height;
+  const lab = labPixels(data, size);
+  const background = backgroundMask({ data, width, height }, lab);
 
   let pixels = [];
   for (let i = 0; i < size; i += 1) if (!background[i] && data[i * 4 + 3] >= 128) pixels.push(i);
