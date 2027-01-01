@@ -1,6 +1,6 @@
 // הגדרות משותפות לשרת ולדפדפן
 // מוצג במסך "הארון", כדי לדעת איזו גרסה רצה בטלפון. לעדכן יחד עם CACHE ב-sw.js
-export const VERSION = 31;
+export const VERSION = 32;
 
 export const CATEGORIES = {
   top_short: 'חולצה קצרה',
@@ -80,6 +80,8 @@ export const patternOf = (item) => item.pattern
 export const isMixed = (item) => ['stripes', 'checks'].includes(patternOf(item));
 // פולו לובשים בלי ג׳קט או מעיל מעליו. חולצה ארוכה דקה מתחת כן אפשר
 export const isPolo = (item) => /פולו/.test(`${item.name ?? ''} ${item.customCategory ?? ''}`);
+// פריט עם נוכחות חזקה. אם לא סומן אחרת, כל פריט עם דוגמה נחשב בולט
+export const isBold = (item) => item.bold ?? patternOf(item) !== 'solid';
 export const REJECT_REASONS = {
   too_hot: 'יהיה לי חם',
   too_cold: 'יהיה לי קר',

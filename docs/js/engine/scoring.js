@@ -1,5 +1,5 @@
 // ניקוד לוק: מזג אוויר, רשמיות, צבעים, גזרות, העדפות ורוטציה. מחזיר גם הסברים בעברית
-import { COLORS, isMixed, patternOf, isPolo } from '../constants.js';
+import { COLORS, isMixed, patternOf, isPolo, isBold } from '../constants.js';
 import { shadeOf, shadeGap } from './color.js';
 import { pairingScore } from './pairings.js';
 
@@ -56,9 +56,6 @@ function colorScore({ top, under, bottom, outerwear, shoes, scarf, accessory }) 
   score += pairing.score;
   if (pairing.text) text += `. ${pairing.text}`;
   if (top.primaryColor === bottom.primaryColor && !isMixed(top) && !isMixed(bottom)) score -= 8;
-  // פסים או משבצות בצבעים ניטרליים מרגיעים לוק שיש בו צבע בולט
-  const mixed = main.find((i) => isMixed(i) && COLORS[i.primaryColor].neutral);
-  if (mixed && chroma.length) { score += 3; text += `. ה${mixed.name} מאזן את הצבע הבולט`; }
   if (accessory) {
     const [a, b] = [accessory.primaryColor, shoes.primaryColor];
     if (a === b) { score += 3; text += '. החגורה תואמת לנעליים'; }
@@ -199,9 +196,11 @@ export const bootsWithoutCargo = ({ shoes, bottom }) => /מגפ/.test(label(shoe
   && ['black', 'charcoal'].includes(shoes.primaryColor)
   && !/דגמח/.test(label(bottom).replace(/["'׳״]/g, ''));
 
-// חוק קשיח: לא שני פריטים עם דוגמה באותו לוק
-export const twoPatterns = ({ top, under, bottom, outerwear, hat }) =>
-  [top, under, bottom, outerwear, hat].filter((item) => item && patternOf(item) !== 'solid').length > 1;
+// חוק קשיח: לא יותר מפריט בולט אחד בלוק, ולא שני פריטים עם דוגמה
+export const tooBold = ({ top, under, bottom, outerwear, hat, shoes, scarf }) => {
+  const worn = [top, under, bottom, outerwear, hat, shoes, scarf].filter(Boolean);
+  return worn.filter(isBold).length > 1 || worn.filter((item) => patternOf(item) !== 'solid').length > 1;
+};
 
 export const poloWithOuter = ({ top, outerwear }) => Boolean(outerwear) && isPolo(top);
 

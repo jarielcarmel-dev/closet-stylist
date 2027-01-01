@@ -2,7 +2,7 @@
 import { cleanItem, cleanProfile, cleanCategory } from './validate.js';
 import { recommend, explain, alternatives, comboKey } from './engine/recommend.js';
 import { readMessage } from './engine/chat.js';
-import { isRemark, readRule, describe } from './engine/rules.js';
+import { isRemark, readRule, readBold, describe } from './engine/rules.js';
 import { REJECT_REASONS } from './constants.js';
 
 // ברירת המחדל לפי ההעדפה שנמסרה: גזרות משוחררות, פחות צמוד
@@ -112,6 +112,13 @@ export function createApi({ storage, loadSeed, seedStorage = storage }) {
           await storage.set('notes', [...(await notes()), { text: message, look, at: new Date().toISOString() }].slice(-100));
           return { reply: 'לא הצלחתי להפוך את זה לחוק. שמרתי את ההערה, ואפשר לבקש מדוריס לקרוא אותה. ניסוח שאני מבינה: "X לא עם Y" או "X רק עם Y".', changed: false, request };
         };
+        // "המכנס כדורסל בולט" מסמן את הפריט עצמו
+        const bold = readBold(message, list);
+        if (bold) {
+          for (const item of bold.items) item.bold = bold.value;
+          await saveItems(list);
+          return { reply: `למדתי: ${bold.items.map((i) => i.name).join(', ')} ${bold.value ? 'בולט. לא אציע יותר מפריט בולט אחד בלוק' : 'לא בולט'}.`, changed: true, request };
+        }
         if (isRemark(message)) {
           const rule = readRule(message, list);
           if (!rule) return keepNote();

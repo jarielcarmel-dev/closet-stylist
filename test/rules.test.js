@@ -53,3 +53,17 @@ test('בקשה נשארת בקשה, והערה לא מובנת נשמרת', asyn
   assert.deepEqual((await api('GET', 'notes'))[0].look, ['טישרט לבנה בייסיק']);
   assert.equal((await api('GET', 'rules')).length, 0);
 });
+
+test('"בולט" מסמן פריט, ולא מוצעים שניים בולטים יחד', async () => {
+  const api = fresh();
+  await api('POST', 'items', { name: 'פסים', category: 'top_short', primaryColor: 'black', fabricWeight: 'light', fitOnBody: 'regular', formality: 2 });
+  await api('POST', 'items', { name: 'מכנס כדורסל', category: 'bottom_short', primaryColor: 'purple', fabricWeight: 'medium', fitOnBody: 'regular', formality: 2 });
+  const striped = (await api('GET', 'items')).find((i) => i.name === 'פסים').id;
+  const ball = (await api('GET', 'items')).find((i) => i.name === 'מכנס כדורסל').id;
+  const reply = await api('POST', 'chat', { message: 'המכנס כדורסל הוא גם בולט', request: {} });
+  assert.match(reply.reply, /למדתי: מכנס כדורסל בולט/);
+  const tops = await api('POST', 'alternatives', { request: {}, itemIds: ['demo-tee-white', ball, 'demo-sneaker-white'], slot: 'top' });
+  assert.ok(tops.length && !tops.includes(striped));
+  await api('POST', 'chat', { message: 'מכנס כדורסל לא בולט', request: {} });
+  assert.ok((await api('POST', 'alternatives', { request: {}, itemIds: ['demo-tee-white', ball, 'demo-sneaker-white'], slot: 'top' })).includes(striped));
+});

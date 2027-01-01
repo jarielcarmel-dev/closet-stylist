@@ -1,4 +1,4 @@
-import { CATEGORIES, WEIGHTS, FITS, STATUSES, FORMALITY, COLORS, categoryName, guessType, PATTERNS, patternOf, VERSION } from '../constants.js';
+import { CATEGORIES, WEIGHTS, FITS, STATUSES, FORMALITY, COLORS, categoryName, guessType, PATTERNS, patternOf, isBold, VERSION } from '../constants.js';
 import { nearestColor } from '../engine/color.js';
 import { capture } from '../camera.js';
 import { DEFAULT_HEM } from '../on-me.js';
@@ -36,6 +36,7 @@ export async function closetView(root) {
         ? ['גוון שזוהה: ', h('i', { class: 'swatch big-swatch', style: `background:${item.shadeHex}` })]
         : failed.get(item.id) ? `הגוון לא זוהה: ${failed.get(item.id)}` : 'מזהה גוון…'),
       h('p', { class: 'muted small' }, `${categoryName(item)} · ${COLORS[item.primaryColor].he} · נלבש ${item.wearCount} פעמים`),
+      isBold(item) && h('span', { class: 'badge' }, 'בולט'),
       item.status !== 'available' && h('span', { class: 'badge' }, STATUSES[item.status]),
       h('div', { class: 'row' },
         item.status === 'archived'
@@ -95,6 +96,7 @@ export async function closetView(root) {
       newCategory,
       field('צבע ראשי', select('primaryColor', COLORS, v.primaryColor)),
       field('דוגמה', select('pattern', PATTERNS, patternOf(v))),
+      h('label', { class: 'chip check span' }, h('input', { type: 'checkbox', name: 'bold', checked: isBold(v) }), 'פריט בולט (נוכחות חזקה)'),
       field('צבע משני', select('secondaryColor', COLORS, v.secondaryColor, [['', 'ללא']])),
       field('משקל בד', select('fabricWeight', WEIGHTS, v.fabricWeight)),
       field('איך זה יושב עליך', select('fitOnBody', FITS, v.fitOnBody)),
@@ -115,6 +117,7 @@ export async function closetView(root) {
       try {
         const data = Object.fromEntries(new FormData(form));
         const { image } = data;
+        data.bold = Boolean(data.bold);
         if (data.category === 'new') {
           const created = await api('POST', 'categories', { name: data.newName, base: data.newBase });
           custom = await api('GET', 'categories');

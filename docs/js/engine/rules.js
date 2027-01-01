@@ -66,6 +66,18 @@ export function readRule(message, items) {
   return type && a && b ? { type, a, b, text: message.trim().slice(0, 200) } : null;
 }
 
+/** "X בולט" או "X לא בולט" -> הפריטים שהתכוונו אליהם. null אם זה לא משפט כזה */
+export function readBold(message, items) {
+  const text = clean(message);
+  const word = /(?<![א-ת])(?:ה|מאוד )?בולט(?:ת|ים|ות)?(?![א-ת])/;
+  if (!word.test(text) || /(?<![א-ת])(עם|בא לי|באלי)(?![א-ת])/.test(text)) return null;
+  const value = !/(?<![א-ת])לא (?:כל כך )?בולט/.test(text);
+  const sel = selector(text.split(word)[0].replace(/(?<![א-ת])(לא|כל כך|הוא|היא|פריט|מאוד|גם|ש|את|די)(?![א-ת])/g, ' '), items);
+  const found = sel ? items.filter((i) => matches(i, sel)) : [];
+  // תיאור רחב מדי ("חולצה בולטת") לא מסמן חצי ארון
+  return found.length && found.length <= 5 ? { value, items: found } : null;
+}
+
 const pairs = (look, rule) => {
   const worn = Object.values(look).filter(Boolean);
   return { first: worn.filter((i) => matches(i, rule.a)), worn };

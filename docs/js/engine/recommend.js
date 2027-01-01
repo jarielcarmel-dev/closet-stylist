@@ -2,7 +2,7 @@
 import { slotOfItem, canBeUnder, isPolo } from '../constants.js';
 import { parseBrief } from './brief.js';
 import { breaksRules, rulesBonus } from './rules.js';
-import { scoreLook, itemsOf, sameColorAsBottom, hatScore, clashesWithSport, colorsWork, bootsWithoutCargo, twoPatterns, poloWithOuter } from './scoring.js';
+import { scoreLook, itemsOf, sameColorAsBottom, hatScore, clashesWithSport, colorsWork, bootsWithoutCargo, tooBold, poloWithOuter } from './scoring.js';
 
 const PER_SLOT = 10; // תקרה לכל משבצת, כדי שגם ארון גדול יחושב מהר
 export const MAX_LOOKS = 40;
@@ -61,7 +61,7 @@ function addAccessory(look, accessories, brief, profile, now) {
 // כובע הוא תוספת ולא חובה: הלוק הראשון שהוא מתאים לו, ואז כל שני. אם ביקשו אותו, תמיד
 function withHat(look, hats, used, forced, turn) {
   const ranked = hats.map((hat) => ({ hat, score: hatScore(hat, look), times: used.get(hat.id) ?? 0 }))
-    .filter((h) => forced || (h.score > 0 && !twoPatterns({ ...look, hat: h.hat })))
+    .filter((h) => forced || (h.score > 0 && !tooBold({ ...look, hat: h.hat })))
     .sort((a, b) => b.score - a.score || a.times - b.times);
   if (!ranked.length) return look;
   if (!forced && (turn.count += 1) % 2 === 0) return look;
@@ -97,7 +97,7 @@ export function recommend({ items, profile = {}, request = {}, rejected = [], ru
   const skip = new Set(rejected.map(comboKey));
   const candidates = [];
   for (const look of combos(slots, brief, only)) {
-    if (sameColorAsBottom(look) || clashesWithSport(look) || bootsWithoutCargo(look) || twoPatterns(look) || poloWithOuter(look) || breaksRules(look, rules)) continue;
+    if (sameColorAsBottom(look) || clashesWithSport(look) || bootsWithoutCargo(look) || tooBold(look) || poloWithOuter(look) || breaksRules(look, rules)) continue;
     if (skip.has(comboKey(itemsOf(look).filter((i) => i.category !== 'accessory').map((i) => i.id)))) continue;
     candidates.push({ look, score: scoreLook(look, brief, profile, now).score + rulesBonus(look, rules) });
   }
@@ -176,7 +176,7 @@ export function alternatives({ items, profile = {}, request = {}, itemIds, slot,
   return usableItems(items, brief)
     .filter((i) => (slot === 'under' ? canBeUnder(i) && look.top.category === 'top_short' : slotOfItem(i) === slot)
       && (slot !== 'top' || !look.under || i.category === 'top_short')
-      && i.id !== look[slot]?.id && i.id !== look.top.id && !sameColorAsBottom({ ...look, [slot]: i }) && !clashesWithSport({ ...look, [slot]: i }) && !bootsWithoutCargo({ ...look, [slot]: i }) && !twoPatterns({ ...look, [slot]: i }) && !poloWithOuter({ ...look, [slot]: i }) && !breaksRules({ ...look, [slot]: i }, rules))
+      && i.id !== look[slot]?.id && i.id !== look.top.id && !sameColorAsBottom({ ...look, [slot]: i }) && !clashesWithSport({ ...look, [slot]: i }) && !bootsWithoutCargo({ ...look, [slot]: i }) && !tooBold({ ...look, [slot]: i }) && !poloWithOuter({ ...look, [slot]: i }) && !breaksRules({ ...look, [slot]: i }, rules))
     .map((item) => ({ id: item.id, score: scoreLook({ ...look, [slot]: item }, brief, profile, now).score }))
     .sort((a, b) => b.score - a.score)
     .map((a) => a.id);

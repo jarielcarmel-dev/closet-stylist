@@ -29,6 +29,7 @@ export function cleanItem(input) {
     // הגוון שזוהה מהתמונה
     shadeHex: /^#[0-9a-f]{6}$/i.test(input.shadeHex ?? '') ? input.shadeHex.toLowerCase() : null,
     pattern: input.pattern ? oneOf(input.pattern, PATTERNS, 'דוגמה') : null,
+    bold: input.bold === undefined || input.bold === null ? null : input.bold === true || input.bold === 'on',
     status: oneOf(input.status === 'laundry' ? 'available' : input.status ?? 'available', STATUSES, 'סטטוס'),
     imageUrl: imageUrl(input.imageUrl),
     onBodyImageUrl: imageUrl(input.onBodyImageUrl),
