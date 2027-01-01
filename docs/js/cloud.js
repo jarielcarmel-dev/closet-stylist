@@ -4,7 +4,7 @@ export const CONFIG = {
   url: 'https://wqvhdjvwhlchtdhcercb.supabase.co',
   key: 'sb_publishable_jkAr3dg3qiz7bOehEinw5w_PcWhWYlT', // מפתח ציבורי, ההגנה היא בהרשאות בשרת
 };
-const KEYS = ['closet', 'profile', 'feedback', 'categories'];
+const KEYS = ['closet', 'profile', 'feedback', 'categories', 'rules', 'notes'];
 const FIELDS = ['imageUrl', 'onBodyImageUrl', 'referenceImageUrl'];
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 

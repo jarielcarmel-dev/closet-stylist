@@ -2,10 +2,10 @@
 import { COLORS, SLOTS, slotOf, slotOfItem, isHat, patternOf } from '../constants.js';
 
 const PREFIX = '[והבלמשכ]{0,2}';
-const re = (stems) => new RegExp(`(?<![א-ת'])${PREFIX}(?:${stems})(?![א-ת'])`, 'g');
+export const re = (stems) => new RegExp(`(?<![א-ת'])${PREFIX}(?:${stems})(?![א-ת'])`, 'g');
 
 // מילה -> משבצת. kind מצמצם לפי שם הפריט
-const NOUNS = [
+export const NOUNS = [
   ['bottom', 'מכנס|מכנסים|מכנסיים|מכנסי'],
   ['bottom', "ג'ינס", "ג'ינס"], ['bottom', 'ברמודה|שורטס|שורט'], ['bottom', 'דגמ"ח|דגמח', 'דגמ"ח'],
   ['top', 'חולצה|חולצת|חולצות'],
@@ -27,10 +27,10 @@ const COLOR_WORDS = {
 };
 // צבע כללי כולל גם את הגוונים שלו
 const SHADES = { blue: ['blue', 'navy', 'denim'], gray: ['gray', 'charcoal'], green: ['green', 'olive', 'sage'], purple: ['purple', 'lilac'] };
-const clean = (text) => String(text).slice(0, 300).replace(/[׳’`]/g, "'").replace(/[״”“]/g, '"').replace(/[.,!?:;()\-]/g, ' ').replace(/\s+/g, ' ');
+export const clean = (text) => String(text).slice(0, 300).replace(/[׳’`]/g, "'").replace(/[״”“]/g, '"').replace(/[.,!?:;()\-]/g, ' ').replace(/\s+/g, ' ');
 
 // צבעים בקטע טקסט, מהארוך לקצר כדי ש"כחול כהה" לא ייתפס כ"כחול"
-function colorsIn(text) {
+export function colorsIn(text) {
   const found = [];
   let rest = text;
   for (const [key, words] of Object.entries(COLOR_WORDS).sort((a, b) => b[1].split('|')[0].length - a[1].split('|')[0].length)) {

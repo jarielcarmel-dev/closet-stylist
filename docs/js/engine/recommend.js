@@ -1,6 +1,7 @@
 // מנוע ההמלצות: בונה צירופים מפריטים זמינים בלבד, מנקד ובוחר לוקים מגוונים
 import { slotOfItem, canBeUnder, isPolo } from '../constants.js';
 import { parseBrief } from './brief.js';
+import { breaksRules, rulesBonus } from './rules.js';
 import { scoreLook, itemsOf, sameColorAsBottom, hatScore, clashesWithSport, colorsWork, bootsWithoutCargo, twoPatterns, poloWithOuter } from './scoring.js';
 
 const PER_SLOT = 10; // תקרה לכל משבצת, כדי שגם ארון גדול יחושב מהר
@@ -79,7 +80,7 @@ export function toResult({ look, score, explanation }) {
   };
 }
 
-export function recommend({ items, profile = {}, request = {}, rejected = [], count = MAX_LOOKS, now = Date.now() }) {
+export function recommend({ items, profile = {}, request = {}, rejected = [], rules = [], count = MAX_LOOKS, now = Date.now() }) {
   const brief = parseBrief(request);
   const excluded = [...(request.adjustments?.excludeIds ?? []), ...(request.notIds ?? [])];
   const slots = bySlot(usableItems(items, brief, excluded), brief);
@@ -96,9 +97,9 @@ export function recommend({ items, profile = {}, request = {}, rejected = [], co
   const skip = new Set(rejected.map(comboKey));
   const candidates = [];
   for (const look of combos(slots, brief, only)) {
-    if (sameColorAsBottom(look) || clashesWithSport(look) || bootsWithoutCargo(look) || twoPatterns(look) || poloWithOuter(look)) continue;
+    if (sameColorAsBottom(look) || clashesWithSport(look) || bootsWithoutCargo(look) || twoPatterns(look) || poloWithOuter(look) || breaksRules(look, rules)) continue;
     if (skip.has(comboKey(itemsOf(look).filter((i) => i.category !== 'accessory').map((i) => i.id)))) continue;
-    candidates.push({ look, score: scoreLook(look, brief, profile, now).score });
+    candidates.push({ look, score: scoreLook(look, brief, profile, now).score + rulesBonus(look, rules) });
   }
   candidates.sort((a, b) => b.score - a.score);
 
@@ -139,6 +140,8 @@ export function recommend({ items, profile = {}, request = {}, rejected = [], co
     if (only.accessory?.length && slots.accessory.length) look = { ...look, accessory: slots.accessory[0] };
     else look = addAccessory(look, slots.accessory, brief, profile, now).look;
     if (clashesWithSport(look)) look = { ...look, accessory: null };
+    // תוספות שנבחרו אחרי הצירוף לא יכולות לשבור חוק
+    for (const slot of ['accessory', 'hat']) if (look[slot] && breaksRules(look, rules)) look = { ...look, [slot]: null };
     return toResult({ look, ...scoreLook(look, brief, profile, now) });
   });
   const warnings = looks.length < 3 ? ['נמצאו פחות מ-3 שילובים. כדאי להוסיף פריטים.'] : [];
@@ -166,14 +169,14 @@ export function explain({ items, profile = {}, request = {}, itemIds, now = Date
 }
 
 // חלופות למשבצת אחת, מדורגות לפי התאמה לשאר הלוק
-export function alternatives({ items, profile = {}, request = {}, itemIds, slot, now = Date.now() }) {
+export function alternatives({ items, profile = {}, request = {}, itemIds, slot, rules = [], now = Date.now() }) {
   const brief = parseBrief(request);
   const look = lookFromIds(items, itemIds);
   if (!look.top || !look.bottom || !look.shoes) return [];
   return usableItems(items, brief)
     .filter((i) => (slot === 'under' ? canBeUnder(i) && look.top.category === 'top_short' : slotOfItem(i) === slot)
       && (slot !== 'top' || !look.under || i.category === 'top_short')
-      && i.id !== look[slot]?.id && i.id !== look.top.id && !sameColorAsBottom({ ...look, [slot]: i }) && !clashesWithSport({ ...look, [slot]: i }) && !bootsWithoutCargo({ ...look, [slot]: i }) && !twoPatterns({ ...look, [slot]: i }) && !poloWithOuter({ ...look, [slot]: i }))
+      && i.id !== look[slot]?.id && i.id !== look.top.id && !sameColorAsBottom({ ...look, [slot]: i }) && !clashesWithSport({ ...look, [slot]: i }) && !bootsWithoutCargo({ ...look, [slot]: i }) && !twoPatterns({ ...look, [slot]: i }) && !poloWithOuter({ ...look, [slot]: i }) && !breaksRules({ ...look, [slot]: i }, rules))
     .map((item) => ({ id: item.id, score: scoreLook({ ...look, [slot]: item }, brief, profile, now).score }))
     .sort((a, b) => b.score - a.score)
     .map((a) => a.id);

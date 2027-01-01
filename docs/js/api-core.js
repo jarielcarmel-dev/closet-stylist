@@ -2,6 +2,7 @@
 import { cleanItem, cleanProfile, cleanCategory } from './validate.js';
 import { recommend, explain, alternatives, comboKey } from './engine/recommend.js';
 import { readMessage } from './engine/chat.js';
+import { isRemark, readRule, describe } from './engine/rules.js';
 import { REJECT_REASONS } from './constants.js';
 
 // ברירת המחדל לפי ההעדפה שנמסרה: גזרות משוחררות, פחות צמוד
@@ -24,6 +25,8 @@ export function createApi({ storage, loadSeed, seedStorage = storage }) {
   const profile = async () => (await storage.get('profile')) ?? { ...DEFAULT_PROFILE };
   const feedback = async () => (await storage.get('feedback')) ?? [];
   const categories = async () => (await storage.get('categories')) ?? [];
+  const rules = async () => (await storage.get('rules')) ?? [];
+  const notes = async () => (await storage.get('notes')) ?? [];
   const saveItems = (list) => storage.set('closet', list);
   const find = (list, id) => {
     const index = list.findIndex((i) => i.id === id);
@@ -91,11 +94,32 @@ export function createApi({ storage, loadSeed, seedStorage = storage }) {
       }
       case 'POST recommend': {
         const rejected = [...(await feedback()).map((f) => f.itemIds), ...(body.shown ?? []).map(ids)];
-        return recommend({ ...(await context()), request: body.request, rejected });
+        return recommend({ ...(await context()), request: body.request, rejected, rules: await rules() });
       }
+      case 'GET rules': return (await rules()).map((r) => ({ id: r.id, text: r.text, summary: describe(r) }));
+      case 'DELETE rules': {
+        await storage.set('rules', (await rules()).filter((r) => r.id !== body.id));
+        return { ok: true };
+      }
+      case 'GET notes': return notes();
       case 'POST chat': {
         const request = body.request ?? {};
-        const read = readMessage({ message: body.message, items: await items(), categories: await categories(), look: body.look, only: request.only, notIds: request.notIds });
+        const message = String(body.message ?? '').slice(0, 300);
+        const list = await items();
+        // הערה שלא הובנה נשמרת, יחד עם הלוק שהוצג, כדי שאפשר יהיה לקרוא אותה אחר כך
+        const keepNote = async () => {
+          const look = Object.values(body.look ?? {}).map((x) => list.find((i) => i.id === x)?.name).filter(Boolean);
+          await storage.set('notes', [...(await notes()), { text: message, look, at: new Date().toISOString() }].slice(-100));
+          return { reply: 'לא הצלחתי להפוך את זה לחוק. שמרתי את ההערה, ואפשר לבקש מדוריס לקרוא אותה. ניסוח שאני מבינה: "X לא עם Y" או "X רק עם Y".', changed: false, request };
+        };
+        if (isRemark(message)) {
+          const rule = readRule(message, list);
+          if (!rule) return keepNote();
+          await storage.set('rules', [...(await rules()), { id: newId(), ...rule }]);
+          return { reply: `למדתי: ${describe(rule)}. אפשר לבטל ברשימת החוקים.`, changed: true, request };
+        }
+        const read = readMessage({ message, items: list, categories: await categories(), look: body.look, only: request.only, notIds: request.notIds });
+        if (!read.changed && read.reply.startsWith('לא הבנתי')) return keepNote();
         return { ...read, request: { ...request, only: read.only, notIds: read.notIds } };
       }
       case 'POST explain': {
@@ -104,7 +128,7 @@ export function createApi({ storage, loadSeed, seedStorage = storage }) {
         return look;
       }
       case 'POST alternatives':
-        return alternatives({ ...(await context()), request: body.request, itemIds: ids(body.itemIds), slot: body.slot });
+        return alternatives({ ...(await context()), request: body.request, itemIds: ids(body.itemIds), slot: body.slot, rules: await rules() });
       case 'POST wear': {
         const wanted = new Set(ids(body.itemIds));
         const at = new Date().toISOString();
@@ -124,7 +148,7 @@ export function createApi({ storage, loadSeed, seedStorage = storage }) {
         }
         return { ok: true };
       }
-      case 'GET backup': return { version: 1, items: await items(), categories: await categories(), profile: await profile(), feedback: await feedback() };
+      case 'GET backup': return { version: 1, items: await items(), categories: await categories(), profile: await profile(), feedback: await feedback(), rules: await rules(), notes: await notes() };
       case 'POST backup': {
         if (!Array.isArray(body.items)) throw new Error('זה לא קובץ גיבוי של הארון');
         // הכל נבדק לפני שמשהו נשמר
@@ -145,6 +169,7 @@ export function createApi({ storage, loadSeed, seedStorage = storage }) {
         if (Array.isArray(body.feedback)) {
           await storage.set('feedback', body.feedback.map((f) => ({ ...f, itemIds: ids(f.itemIds) })));
         }
+        for (const key of ['rules', 'notes']) if (Array.isArray(body[key])) await storage.set(key, body[key]);
         return { count: incoming.length };
       }
       default: throw new Error('פעולה לא מוכרת');

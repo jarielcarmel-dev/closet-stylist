@@ -146,6 +146,16 @@ export async function deckView(root) {
     let reply = read.reply;
     if (read.changed && !(await refreshLooks(read.request))) reply = 'לא הצלחתי לבנות לוק עם הבקשה הזאת. כתוב "נקי" או נסה פריט אחר.';
     say('app', reply);
+    rules = await learned();
+    await draw();
+  });
+
+  const learned = async () => api('GET', 'rules');
+  let rules = await learned();
+  const forget = (id) => run(async () => {
+    await api('DELETE', 'rules', { id });
+    rules = await learned();
+    await refreshLooks(state.request);
     await draw();
   });
 
@@ -157,14 +167,17 @@ export async function deckView(root) {
   });
 
   function chat() {
-    const input = h('input', { type: 'text', maxLength: 300, placeholder: 'למשל: בא לי מכנס כתום', 'aria-label': 'בקשה לסטייליסטית', enterKeyHint: 'send' });
+    const input = h('input', { type: 'text', maxLength: 300, placeholder: 'בקשה או הערה: "מגפיים לא עם טרנינג"', 'aria-label': 'בקשה או הערה לסטייליסטית', enterKeyHint: 'send' });
     const locks = Object.entries(state.request.only ?? {});
     return h('section', { class: 'chat' },
       (state.chat ?? []).map((m) => h('p', { class: `bubble ${m.from}` }, m.text)),
       locks.length > 0 && h('div', { class: 'chips' }, locks.map(([slot, ids]) => h('button', { class: 'chip', onclick: () => unlock(slot) },
         `${!ids.length ? `בלי ${SLOTS[slot]}` : ids.length === 1 ? byId(ids[0])?.name ?? SLOTS[slot] : SLOTS[slot]} ✕`))),
       h('form', { onsubmit: (e) => { e.preventDefault(); if (input.value.trim()) send(input.value.trim()); } },
-        input, h('button', { class: 'primary', type: 'submit' }, 'שליחה')));
+        input, h('button', { class: 'primary', type: 'submit' }, 'שליחה')),
+      rules.length > 0 && h('details', { class: 'rules' }, h('summary', {}, `החוקים שלימדת אותי (${rules.length})`),
+        rules.map((r) => h('div', { class: 'rule' }, h('span', {}, r.summary),
+          h('button', { class: 'icon', type: 'button', 'aria-label': `ביטול החוק ${r.summary}`, onclick: () => forget(r.id) }, '✕')))));
   }
 
   async function draw() {
