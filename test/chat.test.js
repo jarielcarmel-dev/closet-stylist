@@ -47,3 +47,8 @@ test('מכנס קצר מצמצם למכנסיים קצרים', () => {
   assert.deepEqual(ask('בא לי מכנס קצר').only, { bottom: ['demo-shorts-navy'] });
   assert.ok(ask('מכנס ארוך כחול').only.bottom.every((id) => byId(id).category === 'bottom'));
 });
+
+test('חולצת פסים מוצאת פריט לפי הדוגמה', () => {
+  const striped = { ...byId('demo-tee-black'), id: 'striped', name: 'פסים' };
+  assert.deepEqual(readMessage({ message: 'בא לי חולצת פסים', items: [...items, striped] }).only, { top: ['striped'] });
+});

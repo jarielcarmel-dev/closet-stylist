@@ -1,5 +1,5 @@
 // הבנת בקשות כמו "בא לי מכנס כתום" או "חולצה אחרת". זיהוי מילים מקומי, לא מודל AI
-import { COLORS, SLOTS, slotOf, slotOfItem, isHat } from '../constants.js';
+import { COLORS, SLOTS, slotOf, slotOfItem, isHat, patternOf } from '../constants.js';
 
 const PREFIX = '[והבלמשכ]{0,2}';
 const re = (stems) => new RegExp(`(?<![א-ת'])${PREFIX}(?:${stems})(?![א-ת'])`, 'g');
@@ -78,6 +78,7 @@ export function readMessage({ message, items, look = {}, only = {}, notIds = [],
       return;
     }
     const colors = colorsIn(segment);
+    const pattern = /^ *(עם )?פסים/.test(segment) ? 'stripes' : /^ *(עם )?משבצות/.test(segment) ? 'checks' : /^ *(עם )?(הדפס|מודפס)/.test(segment) ? 'print' : null;
     // "מכנס קצר" או "ברמודה" מצמצמים למכנסיים קצרים, "מכנס ארוך" לארוכים
     const word = text.slice(m.at, m.end);
     const length = m.slot !== 'bottom' ? null
@@ -87,9 +88,9 @@ export function readMessage({ message, items, look = {}, only = {}, notIds = [],
     if (other && look[m.slot]) {
       skip = [...new Set([...skip, look[m.slot]])];
       delete next[m.slot];
-      if (!colors.length && !m.kind && !m.custom && !length) { done.push(`${label}: אפשרות אחרת`); return; }
+      if (!colors.length && !pattern && !m.kind && !m.custom && !length) { done.push(`${label}: אפשרות אחרת`); return; }
     }
-    if (!colors.length && !m.kind && !m.custom && !length) {
+    if (!colors.length && !pattern && !m.kind && !m.custom && !length) {
       if (!other) problems.push(`איזה ${label}? אפשר לכתוב צבע, למשל "${label} בצבע שחור"`);
       return;
     }
@@ -98,6 +99,7 @@ export function readMessage({ message, items, look = {}, only = {}, notIds = [],
       (!m.kind || new RegExp(m.kind).test(clean(it.name)))
       && (!m.custom || it.customCategory === m.custom)
       && (!length || it.category === length)
+      && (!pattern || patternOf(it) === pattern)
       && (!colors.length || colors.some((c) => (SHADES[c] ?? [c]).includes(it.primaryColor))));
     const ready = matches.filter((it) => it.status === 'available');
     if (ready.length) {
