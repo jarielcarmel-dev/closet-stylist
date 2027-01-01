@@ -2,7 +2,7 @@
 import { slotOfItem, canBeUnder, isPolo } from '../constants.js';
 import { parseBrief } from './brief.js';
 import { breaksRules, rulesBonus } from './rules.js';
-import { scoreLook, itemsOf, sameColorAsBottom, hatScore, clashesWithSport, colorsWork, bootsWithoutCargo, tooBold, poloWithOuter } from './scoring.js';
+import { scoreLook, itemsOf, sameColorAsBottom, hatScore, clashesWithSport, colorsWork, bootsWithoutCargo, tooBold, poloWithOuter, wrongForOccasion } from './scoring.js';
 
 const PER_SLOT = 10; // תקרה לכל משבצת, כדי שגם ארון גדול יחושב מהר
 export const MAX_LOOKS = 40;
@@ -83,7 +83,8 @@ export function toResult({ look, score, explanation }) {
 export function recommend({ items, profile = {}, request = {}, rejected = [], rules = [], count = MAX_LOOKS, now = Date.now() }) {
   const brief = parseBrief(request);
   const excluded = [...(request.adjustments?.excludeIds ?? []), ...(request.notIds ?? [])];
-  const slots = bySlot(usableItems(items, brief, excluded), brief);
+  // בקשה מפורשת בצ'אט (only) עדיין יכולה להביא פריט כזה
+  const slots = bySlot(usableItems(items, brief, excluded).filter((i) => !wrongForOccasion(i, brief)), brief);
   // בקשה מפורשת מהצ'אט גוברת על חוקי מזג האוויר
   const only = request.only ?? {};
   for (const [slot, ids] of Object.entries(only)) {
@@ -173,7 +174,7 @@ export function alternatives({ items, profile = {}, request = {}, itemIds, slot,
   const brief = parseBrief(request);
   const look = lookFromIds(items, itemIds);
   if (!look.top || !look.bottom || !look.shoes) return [];
-  return usableItems(items, brief)
+  return usableItems(items, brief).filter((i) => !wrongForOccasion(i, brief))
     .filter((i) => (slot === 'under' ? canBeUnder(i) && look.top.category === 'top_short' : slotOfItem(i) === slot)
       && (slot !== 'top' || !look.under || i.category === 'top_short')
       && i.id !== look[slot]?.id && i.id !== look.top.id && !sameColorAsBottom({ ...look, [slot]: i }) && !clashesWithSport({ ...look, [slot]: i }) && !bootsWithoutCargo({ ...look, [slot]: i }) && !tooBold({ ...look, [slot]: i }) && !poloWithOuter({ ...look, [slot]: i }) && !breaksRules({ ...look, [slot]: i }, rules))

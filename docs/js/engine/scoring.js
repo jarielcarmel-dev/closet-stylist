@@ -204,6 +204,12 @@ export const tooBold = ({ top, under, bottom, outerwear, hat, shoes, scarf }) =>
 
 export const poloWithOuter = ({ top, outerwear }) => Boolean(outerwear) && isPolo(top);
 
+// חוק קשיח לפי האירוע: ביציאה מוקפדת אין בגדי ספורט, ובפגישה עם לקוח ומעלה אין גם מכנס קצר
+export function wrongForOccasion(item, brief) {
+  if (brief.formality >= 3 && (SPORTY.test(label(item)) || /סווטש|קפוצ/.test(label(item)))) return true;
+  return brief.formality >= 3.5 && item.category === 'bottom_short';
+}
+
 export const itemsOf = (look) => ['hat', 'outerwear', 'top', 'under', 'bottom', 'shoes', 'scarf', 'accessory'].map((s) => look[s]).filter(Boolean);
 
 export function scoreLook(look, brief, profile = {}, now = Date.now()) {

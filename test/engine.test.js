@@ -193,3 +193,17 @@ test('סריג בלי "דקה" בשם אף פעם לא מתחת לחולצה ק�
   }
   assert.ok(!alternatives({ items: all, request: { text: 'בחורף' }, itemIds: ['demo-tee-white', 'demo-jeans-blue', 'demo-sneaker-white'], slot: 'under' }).includes('knit'));
 });
+
+test('בפגישה עם לקוח אין בגדי ספורט ואין מכנס קצר', () => {
+  const ball = { ...byId('demo-shorts-navy'), id: 'ball', name: 'מכנס כדורסל', formality: 2 };
+  const jog = { ...byId('demo-jeans-black'), id: 'jog', name: 'טרנינג שחור' };
+  const all = [...items, ball, jog];
+  for (const text of ['פגישה עם לקוח', 'כנס', 'ראיון', 'חתונה']) {
+    const used = new Set(recommend({ items: all, request: { text } }).looks.flatMap((l) => l.items));
+    for (const id of ['ball', 'jog', 'demo-shorts-navy', 'demo-sweat-gray']) assert.ok(!used.has(id), `${text}: ${id}`);
+  }
+  assert.ok(!alternatives({ items: all, request: { text: 'כנס' }, itemIds: ['demo-tee-white', 'demo-jeans-blue', 'demo-sneaker-white'], slot: 'bottom' }).includes('ball'));
+  // בבקשה מפורשת, ובאירוע ספורטיבי, הם עדיין זמינים
+  assert.ok(recommend({ items: all, request: { text: 'כנס', only: { bottom: ['ball'] } } }).looks.every((l) => l.slots.bottom === 'ball'));
+  assert.ok(recommend({ items: all, request: { text: 'ספורט' } }).looks.some((l) => ['ball', 'jog', 'demo-shorts-navy'].includes(l.slots.bottom)));
+});
