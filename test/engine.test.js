@@ -177,3 +177,13 @@ test('פולו בלי ג׳קט ובלי מעיל, גם בקור, ועם ארוכ
   }
   assert.deepEqual(alternatives({ items: all, itemIds: ['polo', 'demo-jeans-blue', 'demo-sneaker-white'], slot: 'outerwear' }), []);
 });
+
+test('טמפרטורה ושעה אוטומטיות, ומה שנאמר בבריף קודם להן', () => {
+  const auto = { temperature: 11, time: '21:00', rain: true };
+  const now = parseBrief({ text: 'חברים', auto });
+  assert.deepEqual([now.temperature, now.evening, now.rain, now.temperatureSource], [11, true, true, 'עכשיו אצלך']);
+  assert.equal(parseBrief({ text: 'יום חם', auto }).temperature, 28);
+  assert.equal(parseBrief({ text: 'חברים', temperature: 25, auto }).temperature, 25);
+  const tomorrow = parseBrief({ text: 'מחר בבוקר', auto });
+  assert.deepEqual([tomorrow.temperature, tomorrow.evening, tomorrow.rain], [22, false, false]);
+});
