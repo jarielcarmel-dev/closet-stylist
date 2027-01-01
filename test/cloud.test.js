@@ -59,3 +59,21 @@ test('בלי כניסה לא יוצאת שום בקשה', async () => {
   const cloud = createCloud({ storage: { get: async () => undefined, set: async () => {} }, fetch: () => assert.fail('לא אמורה לצאת בקשה') });
   assert.deepEqual(await cloud.sync(), { signedIn: false, changed: false });
 });
+
+test('תמונה כבדה מכווצת בהורדה, מועלית מחדש, והמקור לא נמחק מהענן', async () => {
+  const srv = server();
+  const a = await phone(srv, { closet: [item('item-1')], profile: {} });
+  await a.cloud.sync();
+  const original = [...srv.files.keys()][0];
+
+  const map = new Map([['closet', []]]);
+  const storage = { get: async (k) => structuredClone(map.get(k)), set: async (k, v) => { map.set(k, structuredClone(v)); } };
+  const small = 'data:image/jpeg;base64,/9j/2Q==';
+  const cloud = createCloud({ storage, config: { url: 'https://x.test', key: 'k' }, fetch: srv.fetch, shrink: async () => small });
+  await cloud.signIn('a@b.c', 'password1');
+  await cloud.sync();
+  assert.equal((await storage.get('closet'))[0].imageUrl, small);
+  assert.ok(srv.row().data.closet[0].imageUrl.endsWith('.jpg'));
+  assert.ok(srv.files.has(original));
+  assert.equal(srv.files.size, 2);
+});

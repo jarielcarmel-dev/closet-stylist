@@ -1,11 +1,14 @@
 import { createApi } from './api-core.js';
 import { createCloud } from './cloud.js';
 import { db } from './db.js';
+import { shrink } from './images.js';
 
-export const cloud = createCloud({ storage: db });
+export const cloud = createCloud({ storage: db, shrink });
 export const syncStatus = { error: null, at: null, listener: null };
 
 export async function syncNow() {
+  syncStatus.busy = true;
+  syncStatus.listener?.();
   try {
     const result = await cloud.sync();
     Object.assign(syncStatus, { error: null, at: result.signedIn ? new Date() : null });
@@ -14,6 +17,7 @@ export async function syncNow() {
   } catch (error) {
     syncStatus.error = navigator.onLine ? error.message : 'אין רשת. יסונכרן כשתחזור';
   }
+  syncStatus.busy = false;
   syncStatus.listener?.();
 }
 

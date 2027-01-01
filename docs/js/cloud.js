@@ -36,7 +36,7 @@ async function toDataUrl(response) {
   return `data:${type};base64,${btoa(binary)}`;
 }
 
-export function createCloud({ storage, config = CONFIG, fetch: request = (...a) => fetch(...a) }) {
+export function createCloud({ storage, config = CONFIG, fetch: request = (...a) => fetch(...a), shrink = async (url) => url }) {
   let rev = 0; // עולה בכל שינוי מקומי, כדי לזהות שינוי שקרה בזמן סנכרון
   let queue = Promise.resolve();
 
@@ -121,16 +121,21 @@ export function createCloud({ storage, config = CONFIG, fetch: request = (...a) 
     const have = new Map();
     await mapImages(await localData(), async (url) => { have.set(await photoName(url), url); return url; });
     const names = new Set();
+    const shrunk = new Set();
     const full = await mapImages(data, async (ref) => {
       const name = ref.replace('photo:', '');
       names.add(name);
       if (!have.has(name)) {
         const res = await call(`/storage/v1/object/authenticated/photos/${me.user.id}/${name}`, { token: me.access_token });
-        have.set(name, await toDataUrl(res));
+        const original = await toDataUrl(res);
+        const small = await shrink(original).catch(() => original);
+        if (small !== original) shrunk.add(name);
+        have.set(name, small);
       }
       return have.get(name);
     });
-    return { full, names: [...names] };
+    // את המקור של תמונה שכווצה לא מוחקים מהענן, ולכן הוא לא נרשם ברשימת ההעלאות
+    return { full, names: [...names].filter((n) => !shrunk.has(n)), shrunk: shrunk.size };
   }
   const save = async (data) => { for (const k of KEYS) if (data[k] !== undefined && data[k] !== null) await storage.set(k, data[k]); };
 
@@ -144,7 +149,7 @@ export function createCloud({ storage, config = CONFIG, fetch: request = (...a) 
     if (!remote || (state.version && state.dirty)) { await push(me); return { signedIn: true, changed: false }; }
     if (state.version === remote.updated_at) return { signedIn: true, changed: false };
 
-    const { full, names } = await download(me, remote.data);
+    const { full, names, shrunk } = await download(me, remote.data);
     if (rev !== startRev) return { signedIn: true, changed: false }; // נערך בזמן ההורדה, ננסה שוב בפעם הבאה
     let extra = [];
     if (!state.version) {
@@ -155,7 +160,7 @@ export function createCloud({ storage, config = CONFIG, fetch: request = (...a) 
     }
     await save(full);
     await setMeta({ version: remote.updated_at, dirty: false, uploaded: names });
-    if (extra.length) await push(me);
+    if (extra.length || shrunk) await push(me);
     return { signedIn: true, changed: true };
   }
 

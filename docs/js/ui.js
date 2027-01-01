@@ -1,5 +1,6 @@
 import { garmentSvg } from './garment-art.js';
 import { analyzeShade } from './engine/color.js';
+import { encode, toCanvas } from './images.js';
 
 export { api } from './backend.js';
 
@@ -54,11 +55,9 @@ export async function readImage(file) {
   const img = new Image();
   img.src = url;
   await img.decode().catch(() => { throw new Error('לא הצלחתי לקרוא את התמונה. נסה JPG או PNG.'); });
-  const scale = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
-  const canvas = h('canvas', { width: Math.round(img.naturalWidth * scale), height: Math.round(img.naturalHeight * scale) });
-  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  const canvas = toCanvas(img);
   URL.revokeObjectURL(url);
-  return { canvas, dataUrl: canvas.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.82) };
+  return { canvas, dataUrl: encode(canvas, file.type) };
 }
 
 // הגוון המדויק מתוך תמונה (canvas), על עותק מוקטן

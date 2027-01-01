@@ -22,7 +22,7 @@ export function createApi({ storage, loadSeed, seedStorage = storage }) {
     if (!list) await seedStorage.set('closet', (list = await loadSeed()));
     return list.map((i) => (i.status === 'laundry' ? { ...i, status: 'available' } : i));
   }
-  const profile = async () => (await storage.get('profile')) ?? { ...DEFAULT_PROFILE };
+  const profile = async () => ({ ...DEFAULT_PROFILE, ...(await storage.get('profile')) });
   const feedback = async () => (await storage.get('feedback')) ?? [];
   const categories = async () => (await storage.get('categories')) ?? [];
   const rules = async () => (await storage.get('rules')) ?? [];

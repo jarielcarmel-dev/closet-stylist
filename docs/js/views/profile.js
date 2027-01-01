@@ -35,7 +35,7 @@ function cloudBox(root) {
     if (me) {
       return show(box, title,
         h('p', { class: 'muted small' }, `מחובר: ${me.user.email}`),
-        h('p', { class: 'muted small' }, syncStatus.error ? `⚠ ${syncStatus.error}` : syncStatus.at ? `✓ מסונכרן (${syncStatus.at.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })})` : 'מסנכרן…'),
+        h('p', { class: 'muted small' }, syncStatus.busy ? 'מסנכרן… בפעם הראשונה זה יכול לקחת כמה דקות. השאר את האפליקציה פתוחה' : syncStatus.error ? `⚠ ${syncStatus.error}` : syncStatus.at ? `✓ מסונכרן (${syncStatus.at.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })})` : 'מסנכרן…'),
         h('div', { class: 'row' },
           h('button', { class: 'ghost', type: 'button', onclick: syncNow }, 'סנכרון עכשיו'),
           h('button', { class: 'ghost', type: 'button', onclick: async () => { await cloud.signOut(); draw(); } }, 'יציאה')));
